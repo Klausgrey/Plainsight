@@ -69,8 +69,8 @@ export function ExpectationMeme(p: {
   );
 }
 
-/** "Me: ... / Also me: ..." two speech bubbles. Text only, so it fits any stat. */
-export function AlsoMeMeme(p: { me: string; alsoMe: string; caption?: ReactNode }) {
+/** Two speech bubbles: what you say vs what the data says. Text only, so it fits any stat. */
+export function AlsoMeMeme(p: { me: string; alsoMe: string; meLabel?: string; alsoLabel?: string; caption?: ReactNode }) {
   const bubble = (who: string, text: string, fx: string, tilt: number, bg: string) => (
     <div data-fx={fx} style={{ ...card, background: bg, padding: '16px 18px', transform: `rotate(${tilt}deg)` }}>
       <p style={{ margin: 0, fontSize: 12, letterSpacing: '.12em', fontWeight: 700 }}>{who}</p>
@@ -80,8 +80,8 @@ export function AlsoMeMeme(p: { me: string; alsoMe: string; caption?: ReactNode 
   return (
     <>
       <MemeKicker />
-      {bubble('ME, JAN 1', p.me, 'left', -2, '#FFFFFF')}
-      {bubble('ALSO ME', p.alsoMe, 'right', 2, '#C6FF3D')}
+      {bubble(p.meLabel ?? 'ME', p.me, 'left', -2, '#FFFFFF')}
+      {bubble(p.alsoLabel ?? 'ALSO ME', p.alsoMe, 'right', 2, '#C6FF3D')}
       {p.caption && <p data-fx="up" className="body" style={{ color: '#3A3D48' }}>{p.caption}</p>}
     </>
   );

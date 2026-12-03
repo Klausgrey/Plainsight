@@ -9,6 +9,7 @@ import gsap from 'gsap';
 import { enterScreen, exitScreen, reducedMotion } from './lib/fx';
 import { playTransition, ROTATION, type Origin } from './lib/transitions';
 import { prefetchLogos } from './tokens/logos';
+import { musicMuted, onMusicChange, setMusic, startMusic } from './lib/music';
 
 const SLOW_MS = 8000;
 const isDemo = (a: string) => a === 'demo' || a.startsWith('demo-');
@@ -74,6 +75,7 @@ export default function App() {
     abortRef.current = ctrl;
     setLoading(true);
     setSlow(false);
+    startMusic(); // the Cook me press is the user gesture browsers need for sound
     go(1, buttonOrigin());
     const slowTimer = setTimeout(() => setSlow(true), SLOW_MS);
     try {
@@ -220,6 +222,7 @@ export default function App() {
       onPointerCancel={() => { swipe.current = null; }}
     >
       {cur.marquee && <BgType key={cur.id} text={cur.marquee} />}
+      {i > 0 && <MusicToggle />}
       {segPos >= 0 && (
         <div className="segs" aria-hidden="true">
           {segs.map((s, k) => (
@@ -293,6 +296,20 @@ function useFit() {
     };
   }, []);
   return fit;
+}
+
+/** Speaker button, top right: music on or off. The choice is remembered. */
+function MusicToggle() {
+  const [on, setOn] = useState(() => !musicMuted());
+  useEffect(() => { const off = onMusicChange(setOn); return () => { off(); }; }, []);
+  return (
+    <button type="button" className="music-toggle" aria-pressed={on} aria-label={on ? 'Turn music off' : 'Turn music on'} onClick={() => setMusic(!on)}>
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <path d="M4 9v6h4l5 4V5L8 9H4z" fill="currentColor" />
+        {on ? <><path d="M16.5 8.5a5 5 0 0 1 0 7" /><path d="M19.5 5.5a9 9 0 0 1 0 13" /></> : <path d="M17 9l5 6M22 9l-5 6" />}
+      </svg>
+    </button>
+  );
 }
 
 /** Giant outlined words drifting across the full screen behind each screen. */

@@ -5,16 +5,17 @@ import TokenLogo from '../tokens/TokenLogo';
 import { fetchWrap, SOLANA_ADDRESS, WrapError } from '../lib/api';
 import { extractAddress } from '../lib/normalize';
 import { fmtInt, fmtPct, fmtUsd, shortAddress, tokenName } from '../lib/format';
-import { LADDER } from './StoryScreens';
+import { badges, rarity, TAGLINES } from '../lib/badges';
 
-function verdictLine(w: FullWrap) {
-  const row = LADDER.find((l) => l.bucket === w.ladder.bucket);
-  if (!row) return w.verdict === 'COOK' ? 'In the green for the year. Enjoy it.' : 'Break even, more or less. The comeback starts in January.';
-  if (row.win) return `${row.bucket}: you're with the ${row.crowdPct}% of pump.fun wallets that did.`;
-  return `${row.bucket}: only ${row.crowdPct}% of pump.fun wallets land here. The comeback starts in January.`;
-}
 
 // ---------- verdict + share card ----------
+//
+// The card is the poster people screenshot, so it carries everything on its own:
+// verdict, who you are, where you rank, one hero number, three supporting stats and
+// the badges you earned. It reveals one beat at a time, biggest to smallest, and ends
+// on the reward (badges, then a gloss sweep) before the Share button starts to pulse.
+
+const CARD_W = 1080; // exported image width; the card is 4:5, so 1080 x 1350
 
 export function VerdictScreen({ w }: { w: FullWrap }) {
   const [usd, setUsd] = useState(false);
@@ -22,24 +23,32 @@ export function VerdictScreen({ w }: { w: FullWrap }) {
   const cardRef = useRef<HTMLDivElement>(null);
   const cook = w.verdict === 'COOK';
   const best = w.topCalls[0];
+  const n = w.numbers;
   const holdKnown = w.holdScore.score !== null && w.holdScore.avgWinnerHoldDays !== null && w.holdScore.avgLoserHoldDays !== null;
+  const rank = rarity(w);
+  const earned = badges(w);
+  const days = Math.max(1, Math.round((Date.parse(w.dataUntil) - Date.UTC(w.year, 0, 1)) / 86_400_000));
+  const site = typeof location !== 'undefined' ? location.host : 'cook-or-cope';
 
   async function share() {
-    if (!cardRef.current) return;
+    const card = cardRef.current;
+    if (!card) return;
     setSharing('Making your card...');
+    const ratio = CARD_W / card.offsetWidth;
     const render = (skipImages: boolean) =>
-      toPng(cardRef.current!, {
-        pixelRatio: 3,
-        backgroundColor: '#16161C',
+      toPng(card, {
+        pixelRatio: ratio,
         cacheBust: true,
-        // Logos from another site can refuse to be drawn into a picture. Then we draw the card without them.
-        filter: skipImages ? (node) => !(node instanceof HTMLImageElement) : undefined,
+        // Logos from another site can refuse to be drawn into a picture: then draw without them.
+        // The gloss is a reveal effect, not part of the picture.
+        filter: (node) => !(node instanceof HTMLElement && node.classList.contains('sc-shine')) && !(skipImages && node instanceof HTMLImageElement),
       });
     try {
       const dataUrl = await render(false).catch(() => render(true));
       const blob = await (await fetch(dataUrl)).blob();
       const file = new File([blob], `cook-or-cope-${w.year}.png`, { type: 'image/png' });
-      const text = `I got ${w.verdict} on Cook or Cope ${w.year}: ${w.traderType}.`;
+      const brag = best ? ` Best call: ${tokenName(best)} ${fmtPct(best.gainPct)}.` : '';
+      const text = `I got ${w.verdict} on Cook or Cope ${w.year}: ${w.traderType}.${brag} Get yours: ${location.origin}`;
       if (navigator.canShare?.({ files: [file] })) {
         await navigator.share({ files: [file], text });
         setSharing(null);
@@ -48,63 +57,94 @@ export function VerdictScreen({ w }: { w: FullWrap }) {
         a.href = dataUrl;
         a.download = file.name;
         a.click();
-        setSharing('Card saved to your downloads.');
+        setSharing('Card saved to your downloads. Post it.');
       }
     } catch (err) {
       if ((err as Error)?.name === 'AbortError') setSharing(null);
-      else setSharing('Could not make the card. Try a screenshot instead.');
+      else setSharing('Could not make the card. A screenshot works too.');
     }
   }
+
+  // The hero: the best call is always a flex. No best call, then the sheer trade count.
+  const hero = best
+    ? { label: `BEST CALL · ${tokenName(best).toUpperCase()}`, value: Math.round(best.gainPct), prefix: '+', suffix: '%', logo: best }
+    : { label: `TRADES IN ${w.year}`, value: n.tradeCount, prefix: '', suffix: '', logo: null };
+
+  // Three supporting stats. Money only when they choose to show it.
+  const stats: { label: string; value: string; tone?: string }[] = [
+    best ? { label: 'TRADES', value: `${fmtInt(n.tradeCount)}` } : { label: 'PER DAY', value: (n.tradeCount / days).toFixed(n.tradeCount / days >= 10 ? 0 : 1) },
+    { label: 'HOLD SCORE', value: holdKnown ? `${w.holdScore.score}/100` : 'n/a' },
+    usd
+      ? { label: 'YEAR PNL', value: fmtUsd(w.pnl.totalUsd, { signed: true }), tone: w.pnl.totalUsd >= 0 ? '#3DDC97' : '#FF6A4D' }
+      : { label: 'COINS', value: fmtInt(n.tokensTouched) },
+  ];
 
   return (
     <>
       <p data-fx="sweep" className="kicker" style={{ color: '#9A9AA6' }}>THE VERDICT</p>
-      <div data-fx="stamp" className="display" style={{ alignSelf: 'center', border: `6px solid ${cook ? '#C6FF3D' : '#FF4D2E'}`, color: cook ? '#C6FF3D' : '#FF4D2E', borderRadius: 16, padding: '4px 20px', fontSize: 84, lineHeight: 1, transform: 'rotate(-8deg)' }}>
-        {w.verdict}
-      </div>
-      <p data-fx="up" style={{ margin: 0, textAlign: 'center', fontSize: 14, lineHeight: 1.5, color: '#D6D6DC' }}>{verdictLine(w)}</p>
-      <div data-fx="flip" ref={cardRef} className="share-card">
-        <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 11, color: '#9A9AA6' }}>
-          <span>COOK OR COPE {w.year}</span><span>{shortAddress(w.wallet)}</span>
+
+      <div data-fx="flip" data-at="0.1" ref={cardRef} className={`sc ${cook ? 'sc-cook' : 'sc-cope'}`} aria-label={`Share card: ${w.verdict}, ${w.traderType}`}>
+        <div className="sc-top">
+          <span>COOK OR COPE · {w.year}</span>
+          <span>{shortAddress(w.wallet)}</span>
         </div>
-        <p className="display" style={{ margin: 0, fontSize: 20, color: '#C6FF3D' }}>{w.traderType}</p>
-        <div className="grid2" style={{ gap: 12 }}>
-          <Stat label="Best call">
-            {best ? (
-              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, color: '#3DDC97' }}>
-                <TokenLogo address={best.address} symbol={best.symbol} size={20} ring="#16161C" />
-                {tokenName(best)} {fmtPct(best.gainPct)}
+
+        <div className="sc-head">
+          <p data-fx="stamp" data-at=">-0.25" className="sc-verdict display">{w.verdict}</p>
+          {rank && <p data-fx="pop" data-at=">" className="sc-rank">{rank}</p>}
+        </div>
+
+        <div className="sc-id">
+          <p data-fx="chars" data-at="<0.05" className="sc-type display">{w.traderType}</p>
+          <p data-fx="up" data-at=">-0.3" className="sc-tag">{TAGLINES[w.traderType]}</p>
+        </div>
+
+        <div className="sc-panel">
+          <div data-fx="up" data-at=">-0.1" className="sc-hero">
+            <span className="sc-label">{hero.label}</span>
+            <span className="sc-hero-row display">
+              {hero.logo && <TokenLogo address={hero.logo.address} symbol={hero.logo.symbol} size={40} ring="#0B0B0F" />}
+              <span className="sc-hero-num">
+                {hero.prefix}<span data-fx="count" data-to={hero.value} data-dur="1.3" data-at="<">{fmtInt(hero.value)}</span>{hero.suffix}
               </span>
-            ) : (
-              <span style={{ color: '#9A9AA6' }}>None yet</span>
-            )}
-          </Stat>
-          <Stat label="Hold score">{holdKnown ? `${w.holdScore.score} / 100` : <span style={{ color: '#9A9AA6' }}>Not enough data</span>}</Stat>
-          <Stat label="Trades">{fmtInt(w.numbers.tradeCount)}</Stat>
-          <Stat label="Year PnL">
-            <span style={{ color: usd ? (w.pnl.totalUsd >= 0 ? '#3DDC97' : '#FF4D2E') : '#9A9AA6' }}>{usd ? fmtUsd(w.pnl.totalUsd, { signed: true }) : 'Hidden'}</span>
-          </Stat>
+            </span>
+          </div>
+          <div data-fx="upkids" data-at=">-0.9" className="sc-stats">
+            {stats.map((s) => (
+              <div key={s.label} className="sc-stat">
+                <span className="sc-label">{s.label}</span>
+                <span className="display" style={{ color: s.tone }}>{s.value}</span>
+              </div>
+            ))}
+          </div>
+          {earned.length > 0 && (
+            <div data-fx="popkids" data-at=">-0.1" className="sc-badges">
+              {earned.map((b) => (
+                <span key={b.id} className="sc-badge" title={b.detail}>
+                  <b>{b.label}</b>
+                  <small>{b.detail}</small>
+                </span>
+              ))}
+            </div>
+          )}
         </div>
-        <p style={{ margin: 0, fontSize: 10, color: '#6A6A76' }}>{w.attribution}</p>
+
+        <div className="sc-foot">
+          <span>{site}</span>
+          <span>{w.attribution}</span>
+        </div>
+        <span data-fx="shine" data-at=">-0.1" className="sc-shine" aria-hidden="true" />
       </div>
-      <button data-fx="up" type="button" role="switch" aria-checked={usd} onClick={() => setUsd(!usd)} className="switch-row">
-        <span>Show dollar amounts on card</span>
+
+      <button data-fx="up" data-at="<" type="button" role="switch" aria-checked={usd} onClick={() => setUsd(!usd)} className="switch-row">
+        <span>Show my PnL on the card</span>
         <span className="switch" data-on={usd}><span /></span>
       </button>
-      <button data-fx="up" type="button" className="btn-outline" onClick={share} disabled={sharing === 'Making your card...'}>
-        Share card
+      <button data-fx="up" data-at="<0.05" data-loop="pulse" type="button" className="btn-share" onClick={share} disabled={sharing === 'Making your card...'}>
+        {sharing === 'Making your card...' ? 'Plating it up...' : 'Share your card'}
       </button>
-      {sharing && <p role="status" style={{ margin: 0, textAlign: 'center', fontSize: 12, color: '#D6D6DC' }}>{sharing}</p>}
+      {sharing && sharing !== 'Making your card...' && <p role="status" style={{ margin: 0, textAlign: 'center', fontSize: 12, color: '#D6D6DC' }}>{sharing}</p>}
     </>
-  );
-}
-
-function Stat({ label, children }: { label: string; children: React.ReactNode }) {
-  return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 2, minWidth: 0 }}>
-      <span style={{ fontSize: 11, color: '#9A9AA6' }}>{label}</span>
-      <span className="display" style={{ fontSize: 15, overflowWrap: 'anywhere' }}>{children}</span>
-    </div>
   );
 }
 

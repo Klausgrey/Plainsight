@@ -46,9 +46,12 @@ export const MEMES: MemeDef[] = [
       const { days, perDay } = tradesPerDay(w);
       return (
         <AlsoMeMeme
-          me="This year I'm only buying blue chips."
-          alsoMe={`${perDay >= 10 ? fmtInt(perDay) : perDay.toFixed(1)} trades a day across ${fmtInt(w.numbers.tokensTouched)} coins.`}
-          caption={`${fmtInt(w.numbers.tradeCount)} trades in ${fmtInt(days)} days.`}
+          // What you tell people vs what the wallet says. Readable in one second, no crypto jargon.
+          meLabel="ME, TO MY FRIENDS"
+          me="I barely trade."
+          alsoLabel="MY WALLET"
+          alsoMe={`${fmtInt(w.numbers.tradeCount)} trades. ${fmtInt(w.numbers.tokensTouched)} coins. ${perDay >= 10 ? fmtInt(perDay) : perDay.toFixed(1)} a day.`}
+          caption={`That's every day for ${fmtInt(days)} days. Your thumb deserves a pension.`}
         />
       );
     },

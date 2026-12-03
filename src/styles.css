@@ -257,3 +257,96 @@ button:focus-visible, input:focus-visible, a:focus-visible { outline: 3px solid 
 .kitchen-status[data-state="ok"] .kitchen-dot { background: #3DDC97; box-shadow: 0 0 8px #3DDC97; }
 .kitchen-status[data-state="degraded"] .kitchen-dot { background: #FFD23F; }
 .kitchen-status[data-state="down"] .kitchen-dot { background: #FF4D2E; }
+
+/* ---------- share card (verdict) ----------
+   A 4:5 poster in the verdict's colour. Hierarchy, top to bottom:
+   verdict > who you are > where you rank > one hero number > three stats > badges. */
+.sc {
+  /* clip-path, not overflow:hidden: overflow would stop the card growing past 4:5 and
+     cut off content; clip-path only trims the gloss sweep at the rounded edge. */
+  position: relative; isolation: isolate; clip-path: inset(0 round 22px);
+  aspect-ratio: 4 / 5; width: 100%;
+  display: flex; flex-direction: column; gap: 10px;
+  padding: 18px; border-radius: 22px; color: #0B0B0F;
+}
+.sc-cook { background: radial-gradient(120% 80% at 85% 0%, #EEFFB0 0%, #C6FF3D 45%, #A3E625 100%); }
+.sc-cope { background: radial-gradient(120% 80% at 85% 0%, #FFA486 0%, #FF4D2E 50%, #DB3A1D 100%); }
+.sc-top { display: flex; justify-content: space-between; font-size: 10px; letter-spacing: .14em; font-weight: 700; opacity: .75; }
+.sc-head { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
+.sc-verdict { margin: 0; font-size: 68px; line-height: .9; letter-spacing: -.02em; rotate: -4deg; transform-origin: 0% 60%; }
+.sc-rank {
+  margin: 0; padding: 7px 10px; border-radius: 999px; background: #0B0B0F;
+  font-size: 10.5px; font-weight: 700; letter-spacing: .1em; white-space: nowrap;
+}
+.sc-cook .sc-rank { color: #C6FF3D; }
+.sc-cope .sc-rank { color: #FF8A6B; }
+.sc-type { margin: 0; font-size: 26px; line-height: 1.04; }
+.sc-tag { margin: 4px 0 0; font-size: 12px; line-height: 1.4; opacity: .82; }
+.sc-panel {
+  margin-top: auto; display: flex; flex-direction: column; gap: 12px;
+  padding: 14px; border-radius: 16px; background: #0B0B0F; color: #FFFFFF;
+}
+.sc-label { font-size: 9.5px; letter-spacing: .12em; color: #8E8E9A; }
+.sc-hero { display: flex; flex-direction: column; gap: 4px; }
+.sc-hero-row { display: flex; align-items: center; gap: 10px; }
+.sc-hero-num { font-size: 50px; line-height: 1; color: #C6FF3D; }
+.sc-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; padding-top: 10px; border-top: 1px solid rgba(255, 255, 255, .12); }
+.sc-stat { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.sc-stat .display { font-size: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sc-badges { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 6px; }
+.sc-badge { display: flex; flex-direction: column; gap: 2px; min-width: 0; padding: 6px 8px; border-radius: 10px; border: 1.5px solid rgba(255, 255, 255, .18); }
+.sc-badge b { font-family: 'Unbounded', sans-serif; font-weight: 800; font-size: 9.5px; line-height: 1.15; color: #C6FF3D; letter-spacing: .02em; }
+.sc-badge small { font-size: 8.5px; line-height: 1.25; color: #B4B4BE; }
+.sc-foot { display: flex; justify-content: space-between; gap: 8px; font-size: 9.5px; font-weight: 700; opacity: .7; }
+.sc-shine {
+  position: absolute; top: -20%; bottom: -20%; left: 0; width: 40%; z-index: 2; pointer-events: none; visibility: hidden;
+  background: linear-gradient(100deg, transparent 0%, rgba(255, 255, 255, .5) 50%, transparent 100%);
+  transform: skewX(-18deg);
+}
+.btn-share {
+  width: 100%; height: 56px; border: none; border-radius: 28px; cursor: pointer;
+  background: #C6FF3D; color: #0B0B0F; font-family: 'Unbounded', sans-serif; font-weight: 800; font-size: 16px;
+}
+.btn-share:disabled { opacity: .7; cursor: progress; }
+
+/* Music on/off, top right under the progress bar. */
+.music-toggle {
+  position: absolute; top: 26px; right: 16px; z-index: 40; width: 40px; height: 40px; border-radius: 50%;
+  display: grid; place-items: center; cursor: pointer; color: inherit;
+  background: rgba(127, 127, 127, .18); border: 1.5px solid currentColor; opacity: .85;
+  transition: transform .15s ease-out, opacity .15s;
+}
+.music-toggle:active { transform: scale(.92); }
+.music-toggle[aria-pressed='false'] { opacity: .55; }
+
+/* ---------- story kit (screens/kit.tsx): the share card's layout, on every screen ---------- */
+.k-headline { margin: 0; line-height: 1.06; letter-spacing: -.01em; }
+.k-panel {
+  display: flex; flex-direction: column; gap: 12px; padding: 16px; border-radius: 18px;
+  background: #0B0B0F; color: #FFFFFF; box-shadow: 0 12px 32px rgba(0, 0, 0, .22);
+}
+.k-label { font-size: 10px; letter-spacing: .12em; color: #8E8E9A; }
+.k-hero { display: flex; flex-direction: column; gap: 6px; }
+.k-hero-row { display: flex; align-items: center; gap: 10px; line-height: 1; }
+.k-stats { display: grid; gap: 12px 10px; padding-top: 12px; border-top: 1px solid rgba(255, 255, 255, .12); }
+.k-stat { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.k-stat .display { font-size: 18px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.k-stat small { font-size: 10.5px; color: #B4B4BE; }
+.k-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.k-chip { padding: 8px 12px; border-radius: 999px; background: #0B0B0F; color: #C6FF3D; font-size: 10.5px; font-weight: 700; letter-spacing: .1em; }
+.k-fine { margin: 0; font-size: 11px; line-height: 1.5; opacity: .75; }
+.k-chart { display: flex; flex-direction: column; gap: 5px; padding-top: 12px; border-top: 1px solid rgba(255, 255, 255, .12); }
+.k-bars { height: 64px; display: flex; align-items: flex-end; gap: 4px; }
+.k-bars > div { flex: 1; border-radius: 3px 3px 0 0; }
+.k-months { display: flex; gap: 4px; font-size: 9px; color: #8E8E9A; text-align: center; }
+.k-months > span { flex: 1; }
+.k-ladder { display: flex; flex-direction: column; gap: 7px; }
+.k-rung { display: grid; grid-template-columns: 1fr auto; gap: 3px 8px; font-size: 11.5px; color: #B4B4BE; }
+.k-rung.k-you { font-weight: 700; }
+.k-track { grid-column: 1 / -1; height: 6px; border-radius: 3px; background: #1C1D24; overflow: hidden; }
+.k-track > div { height: 100%; border-radius: 3px; }
+.k-rows { display: flex; flex-direction: column; gap: 8px; padding-top: 12px; border-top: 1px solid rgba(255, 255, 255, .12); }
+.k-row { display: flex; align-items: center; gap: 9px; }
+.k-row-name { flex: 1; min-width: 0; font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.k-row-sub { font-size: 11px; color: #B4B4BE; }
+.k-row-val { min-width: 58px; text-align: right; font-size: 14px; color: #C6FF3D; }

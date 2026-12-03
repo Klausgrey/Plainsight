@@ -61,7 +61,7 @@ export function buildStory(wrap: Wrap): Screen[] {
     return [{ id: 'empty', marquee: 'NOTHING TO COOK',  bg: '#0B0B0F', light: true, next: 'Try another wallet', btn: BTN.lime, action: 'restart', node: <EmptyWallet w={wrap} /> }];
   }
   const w = wrap as FullWrap;
-  const up = w.pnl.totalUsd >= 1;
+  const up = w.verdict === 'COOK';
   const calls = w.topCalls.length;
 
   const s: Screen[] = [
@@ -83,7 +83,7 @@ export function buildStory(wrap: Wrap): Screen[] {
     { id: 'paper', marquee: 'PAPER HANDS', transition: 'blinds',  bg: '#FFD23F', light: false, next: 'Get my verdict', btn: BTN.ink('#FFD23F'), segment: true, node: <PaperHandsScreen w={w} /> },
     ...memesAfter('paperHands', w),
     { id: 'verdict-in', marquee: 'THE VERDICT', transition: 'split',  bg: '#6C4BFF', light: true, next: 'Reveal it', btn: BTN.lime, auto: true, center: true, node: <VerdictIsIn /> },
-    { id: 'verdict', marquee: `${w.verdict} ${w.verdict}`, transition: 'circle',  bg: '#0B0B0F', light: true, next: 'Duel a friend', btn: BTN.lime, segment: true, node: <VerdictScreen w={w} /> },
+    { id: 'verdict', marquee: `${w.verdict} ${w.verdict}`, transition: 'circle',  bg: '#0B0B0F', light: true, next: 'Duel a friend', btn: { bg: 'transparent', fg: '#FFFFFF' }, segment: true, node: <VerdictScreen w={w} /> },
     { id: 'duel', marquee: 'DUEL', transition: 'wipe',  bg: '#6C4BFF', light: true, next: 'Start over', btn: BTN.white, action: 'restart', segment: true, node: <DuelScreen w={w} /> },
   ];
   return s;

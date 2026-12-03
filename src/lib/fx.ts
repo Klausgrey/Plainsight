@@ -18,6 +18,7 @@ const FORMATS: Record<string, Fmt> = {
   int: (v) => fmtInt(v),
   usd: (v) => `${v < 0 ? '-' : ''}$${fmtInt(Math.abs(v))}`,
   pct: (v) => fmtInt(v),
+  usds: (v) => `${v < 0 ? '-' : '+'}$${fmtInt(Math.abs(v))}`,
 };
 
 // Runs inside a gsap.context, so kill() reverts every inline style it set. That keeps
@@ -140,6 +141,11 @@ function build(scr: HTMLElement, footer?: HTMLElement | null) {
         tl.add(sub, pos);
         break;
       }
+      case 'shine':
+        // A gloss sweeps across the card once everything has landed: the "it's done, look" beat.
+        tl.fromTo(el, { xPercent: -200, autoAlpha: 1 }, o({ xPercent: 420, duration: 0.9, ease: 'power2.inOut' }), pos);
+        tl.set(el, { autoAlpha: 0 });
+        break;
       case 'cycle': {
         const kids = Array.from(el.children);
         gsap.set(kids, { autoAlpha: 0 });
@@ -159,6 +165,8 @@ function build(scr: HTMLElement, footer?: HTMLElement | null) {
     if (l === 'flicker') loops.push(gsap.to(el, { scaleY: 1.15, scaleX: 0.92, rotation: 4, transformOrigin: '50% 100%', duration: 0.4, repeat: -1, yoyo: true, ease: 'sine.inOut' }));
     if (l === 'spin') loops.push(gsap.to(el, { rotation: 360, transformOrigin: '50% 50%', duration: 1, repeat: -1, ease: 'none' }));
     if (l === 'tape') loops.push(gsap.to(el, { xPercent: -50, duration: 9, repeat: -1, ease: 'none' }));
+    // A soft ring that keeps pulling the eye to the main action, starting after the reveal.
+    if (l === 'pulse') loops.push(gsap.fromTo(el, { boxShadow: '0 0 0 0 rgba(198,255,61,.55)' }, { boxShadow: '0 0 0 14px rgba(198,255,61,0)', duration: 1.4, repeat: -1, ease: 'power1.out', delay: 3.2 }));
     if (l === 'dots') loops.push(gsap.to(el.children, { y: -12, duration: 0.3, repeat: -1, yoyo: true, stagger: 0.15, ease: 'sine.inOut' }));
   });
 

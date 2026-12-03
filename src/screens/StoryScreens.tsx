@@ -4,16 +4,11 @@ import type { ReactNode } from 'react';
 import type { FullWrap } from '../types';
 import TokenLogo from '../tokens/TokenLogo';
 import { fmtDays, fmtInt, fmtPct, fmtUsd, fmtUsdCompact, MONTHS_LONG, tokenName } from '../lib/format';
+import { rarity } from '../lib/badges';
+import { Chips, Headline, Hero, Kicker, Label, Panel, Stats } from './kit';
 
-// Source: CoinGecko Research, pump.fun wallets, April 2026 (same table as the backend's LADDER).
-export const LADDER = [
-  { bucket: 'Made over $1,000', crowdPct: 5.4, win: true },
-  { bucket: 'Made $500 to $1,000', crowdPct: 2.8, win: true },
-  { bucket: 'Made $1 to $500', crowdPct: 65.1, win: true },
-  { bucket: 'Lost $1 to $500', crowdPct: 25.2, win: false },
-  { bucket: 'Lost $500 to $1,000', crowdPct: 0.7, win: false },
-  { bucket: 'Lost over $1,000', crowdPct: 0.8, win: false },
-];
+export { LADDER } from '../lib/ladder';
+import { LADDER } from '../lib/ladder';
 
 const SMALL_SAMPLE = 10;
 
@@ -97,57 +92,57 @@ export function VerdictIsIn() {
 
 // ---------- numbers ----------
 
+const daysIn = (w: FullWrap) => Math.max(1, Math.round((Date.parse(w.dataUntil) - Date.UTC(w.year, 0, 1)) / 86_400_000));
+
 export function Numbers({ w }: { w: FullWrap }) {
   const n = w.numbers;
   const max = Math.max(...n.monthly);
   const busiest = n.busiestMonth ? MONTHS_LONG[n.busiestMonth] ?? n.busiestMonth : null;
   const busiestCount = n.busiestMonth ? n.monthly[Object.keys(MONTHS_LONG).indexOf(n.busiestMonth)] : null;
-  const tiles = [
-    { k: 'BUYS', v: fmtInt(n.buyCount), d: 'times you aped in' },
-    { k: 'SELLS', v: fmtInt(n.sellCount), d: n.sellCount ? 'times you got out' : 'never let go' },
-    { k: 'TOKENS TOUCHED', v: fmtInt(n.tokensTouched), d: 'different coins' },
-    { k: 'VOLUME', v: fmtUsdCompact(n.volumeUsd), d: 'total bought + sold' },
-  ];
+  const perDay = n.tradeCount / daysIn(w);
+  const small = n.tradeCount < SMALL_SAMPLE;
+  const headline =
+    n.tradeCount >= 1000 ? 'You basically lived in your wallet.'
+      : n.tradeCount >= 200 ? 'You were busy this year.'
+        : !small ? 'You kept it fairly light.'
+          : 'A quiet year on the charts.';
   return (
     <>
-      <p data-fx="sweep" className="kicker">YOUR WALLET IN NUMBERS</p>
-      <div data-fx="up" style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-        <span data-fx="count" data-to={n.tradeCount} data-dur="1.6" className="display" style={{ fontSize: 72, lineHeight: 1 }}>{fmtInt(n.tradeCount)}</span>
-        <span style={{ fontSize: 14 }}>{n.tradeCount === 1 ? 'trade' : 'trades'} on this wallet in {w.year}</span>
-        <span style={{ fontSize: 11, opacity: 0.75 }}>
-          Up to {new Date(w.dataUntil).toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' })} UTC. The last 24 hours show up tomorrow.
-        </span>
-      </div>
-      <div data-fx="popkids" className="grid2">
-        {tiles.map((t) => (
-          <div key={t.k} className="tile">
-            <span style={{ fontSize: 11 }}>{t.k}</span>
-            <span className="display" style={{ fontSize: 22 }}>{t.v}</span>
-            <span style={{ fontSize: 12 }}>{t.d}</span>
-          </div>
-        ))}
-      </div>
-      {n.tradeCount < SMALL_SAMPLE ? (
-        <Caveat tone="light">Only {fmtInt(n.tradeCount)} {n.tradeCount === 1 ? 'trade' : 'trades'} this year, so treat the rest as a small sample. Some screens may have nothing to show.</Caveat>
-      ) : (
-        max > 0 && (
-          <div data-fx="up" style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-            <div data-fx="growykids" style={{ height: 96, display: 'flex', alignItems: 'flex-end', gap: 5 }} aria-hidden="true">
+      <Kicker>YOUR WALLET IN NUMBERS</Kicker>
+      <Headline size={32}>{headline}</Headline>
+      <Panel>
+        <Hero label={`TRADES IN ${w.year}`} to={n.tradeCount} />
+        <Stats
+          items={[
+            { label: 'BUYS', value: fmtInt(n.buyCount), note: 'times you aped in' },
+            { label: 'SELLS', value: fmtInt(n.sellCount), note: n.sellCount ? 'times you got out' : 'never let go' },
+            { label: 'COINS', value: fmtInt(n.tokensTouched), note: 'different tokens' },
+            { label: 'VOLUME', value: fmtUsdCompact(n.volumeUsd), note: 'bought + sold' },
+          ]}
+        />
+        {!small && max > 0 && (
+          <div className="k-chart" aria-hidden="true">
+            <div data-fx="growykids" data-at=">-0.4" className="k-bars">
               {n.monthly.map((m, i) => (
-                <div key={i} style={{ flex: 1, height: `${Math.max(2, (m / max) * 100)}%`, background: m === max ? '#C6FF3D' : '#FFFFFF', borderRadius: '4px 4px 0 0' }} />
+                <div key={i} style={{ height: `${Math.max(3, (m / max) * 100)}%`, background: m === max ? '#C6FF3D' : 'rgba(255,255,255,.28)' }} />
               ))}
             </div>
-            <div style={{ display: 'flex', gap: 5, fontSize: 10, textAlign: 'center' }} aria-hidden="true">
-              {'JFMAMJJASOND'.split('').map((m, i) => <span key={i} style={{ flex: 1 }}>{m}</span>)}
-            </div>
+            <div className="k-months">{'JFMAMJJASOND'.split('').map((m, i) => <span key={i}>{m}</span>)}</div>
           </div>
-        )
+        )}
+      </Panel>
+      <Chips
+        items={[
+          !small && busiest && busiestCount !== null && `BUSIEST: ${busiest.toUpperCase()} · ${fmtInt(busiestCount)}`,
+          perDay >= 1 && `${perDay >= 10 ? fmtInt(perDay) : perDay.toFixed(1)} TRADES A DAY`,
+        ]}
+      />
+      {small && (
+        <Caveat tone="light">Only {fmtInt(n.tradeCount)} {n.tradeCount === 1 ? 'trade' : 'trades'} this year, so treat the rest as a small sample. Some screens may have nothing to show.</Caveat>
       )}
-      {busiest && busiestCount !== null && n.tradeCount >= SMALL_SAMPLE && (
-        <p data-fx="up" className="display" style={{ margin: 0, fontSize: 17, lineHeight: 1.35 }}>
-          Busiest month: {busiest}, {fmtInt(busiestCount)} trades.{busiestCount >= 100 ? ' Your thumb deserves a pension.' : ''}
-        </p>
-      )}
+      <p data-fx="up" className="k-fine">
+        Trades up to {new Date(w.dataUntil).toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' })} UTC. The last 24 hours show up tomorrow.
+      </p>
     </>
   );
 }
@@ -162,54 +157,51 @@ function pnlRoast(total: number) {
   return 'Okay chef. Somebody had a year.';
 }
 
+const toneOf = (v: number) => (v >= 1 ? '#3DDC97' : v <= -1 ? '#FF6A4D' : '#FFFFFF');
+
 export function Pnl({ w }: { w: FullWrap }) {
   const { totalUsd, realizedUsd, unrealizedUsd } = w.pnl;
   const cents = Math.round(Math.abs(totalUsd) * 100) % 100;
   const flat = w.ladder.bucket === 'flat';
   const you = LADDER.findIndex((l) => l.bucket === w.ladder.bucket);
-  const youRow = you >= 0 ? LADDER[you] : null;
   const maxPct = Math.max(...LADDER.map((l) => l.crowdPct));
-  const stamp = flat ? 'DEAD EVEN.' : youRow ? (youRow.crowdPct < 3 ? (youRow.win ? 'RARE. AND GOOD.' : 'RARE. NOT GOOD.') : 'ONE OF MANY.') : null;
   const mostlyOnPaper = Math.abs(realizedUsd) < 1 && Math.abs(unrealizedUsd) >= 1;
 
   return (
     <>
-      <p data-fx="sweep" className="kicker">YOUR {w.year} PNL (PROFIT AND LOSS)</p>
-      <div data-fx="up" className="display" style={{ display: 'flex', alignItems: 'baseline', lineHeight: 1 }}>
-        <span data-fx="count" data-to={Math.trunc(totalUsd)} data-format="usd" style={{ fontSize: 56 }}>{fmtUsd(totalUsd)}</span>
-        <span style={{ fontSize: 24 }}>.{String(cents).padStart(2, '0')}</span>
-      </div>
-      <p data-fx="up" style={{ margin: 0, fontSize: 12 }}>
-        Sold: {fmtUsd(realizedUsd, { signed: true })} · Still holding: {fmtUsd(unrealizedUsd, { signed: true })}
-      </p>
-      <Bubble>{pnlRoast(totalUsd)}</Bubble>
+      <Kicker>YOUR {w.year} PROFIT AND LOSS</Kicker>
+      <Headline size={28}>{pnlRoast(totalUsd)}</Headline>
+      <Panel>
+        <Hero label="TOTAL PNL" to={Math.trunc(totalUsd)} format="usds" suffix={`.${String(cents).padStart(2, '0')}`} color={toneOf(totalUsd)} size={48} />
+        <Stats
+          items={[
+            { label: 'SOLD (LOCKED IN)', value: fmtUsd(realizedUsd, { signed: true }), tone: toneOf(realizedUsd) },
+            { label: 'STILL HOLDING', value: fmtUsd(unrealizedUsd, { signed: true }), tone: toneOf(unrealizedUsd) },
+          ]}
+        />
+      </Panel>
       {mostlyOnPaper ? (
         <Caveat>You have not closed a trade at a profit or loss yet, so all of this is on paper and there is no ranking to show.</Caveat>
       ) : (
-        <div data-fx="up" style={{ position: 'relative', background: '#0B0B0F', color: '#F4F4F0', borderRadius: 20, padding: 18, display: 'flex', flexDirection: 'column', gap: 10 }}>
-          <p style={{ margin: 0, fontSize: 11, letterSpacing: '.12em', color: '#9A9AA6' }}>WHERE YOUR SOLD TRADES LAND</p>
-          {LADDER.map((l, i) => {
-            const isYou = i === you;
-            const bar = isYou ? (l.win ? '#C6FF3D' : '#FF4D2E') : l.win ? '#3DDC97' : '#8B8D98';
-            return (
-              <div key={l.bucket} style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12, fontWeight: isYou ? 700 : 400, color: isYou ? bar : undefined }}>
-                  <span>{l.bucket}{isYou ? ' (you)' : ''}</span><span>{l.crowdPct}%</span>
+        <Panel>
+          <Label>WHERE YOUR SOLD TRADES LAND</Label>
+          <div data-fx="upkids" data-at=">-0.2" className="k-ladder">
+            {LADDER.map((l, i) => {
+              const isYou = i === you;
+              const bar = isYou ? (l.win ? '#C6FF3D' : '#FF6A4D') : 'rgba(255,255,255,.22)';
+              return (
+                <div key={l.bucket} className={isYou ? 'k-rung k-you' : 'k-rung'} style={{ color: isYou ? bar : undefined }}>
+                  <span>{l.bucket}{isYou ? '  ← you' : ''}</span>
+                  <span>{l.crowdPct}%</span>
+                  <div className="k-track"><div style={{ width: `${Math.max(3, (l.crowdPct / maxPct) * 100)}%`, background: bar }} /></div>
                 </div>
-                <div style={{ height: 8, borderRadius: 4, background: '#22232B', overflow: 'hidden' }}>
-                  <div data-fx="growx" style={{ height: '100%', width: `${Math.max(3, (l.crowdPct / maxPct) * 100)}%`, background: bar, borderRadius: 4 }} />
-                </div>
-              </div>
-            );
-          })}
-          {stamp && (
-            <div data-fx="stamp" className="display" style={{ position: 'absolute', right: 12, top: -20, background: '#C6FF3D', color: '#0B0B0F', border: '3px solid #0B0B0F', borderRadius: 12, padding: '6px 10px', fontSize: 14, transform: 'rotate(-8deg)' }}>{stamp}</div>
-          )}
-        </div>
+              );
+            })}
+          </div>
+        </Panel>
       )}
-      {!mostlyOnPaper && (
-        <p data-fx="up" style={{ margin: 0, fontSize: 11, lineHeight: 1.5 }}>Crowd: pump.fun wallets, April 2026, realized PnL. Source: CoinGecko Research.</p>
-      )}
+      <Chips items={[flat ? 'DEAD EVEN' : rarity(w)]} />
+      {!mostlyOnPaper && <p data-fx="up" className="k-fine">Crowd: pump.fun wallets, April 2026, realized PnL. Source: CoinGecko Research.</p>}
     </>
   );
 }
@@ -219,22 +211,21 @@ export function Pnl({ w }: { w: FullWrap }) {
 export function TopCalls({ w }: { w: FullWrap }) {
   const calls = w.topCalls;
   if (!calls.length) {
+    const mt = w.mostTraded;
     return (
       <>
-        <p data-fx="sweep" className="kicker">YOUR TOP CALLS</p>
-        <p data-fx="slam" className="display" style={{ margin: 0, fontSize: 44, lineHeight: 1.05 }}>No winners. Yet.</p>
-        {w.mostTraded && (
-          <div data-fx="left" className="call-row" style={{ gap: 12 }}>
-            <TokenLogo address={w.mostTraded.address} symbol={w.mostTraded.symbol} size={40} />
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 2, minWidth: 0 }}>
-              <span style={{ fontSize: 11, letterSpacing: '.1em' }}>YOUR MAIN CHARACTER</span>
-              <span className="display" style={{ fontSize: 20, overflow: 'hidden', textOverflow: 'ellipsis' }}>{tokenName(w.mostTraded)}</span>
-              <span style={{ fontSize: 13 }}>
-                {fmtUsdCompact(w.mostTraded.volumeUsd)} traded over {fmtInt(w.mostTraded.tradeCount)} {w.mostTraded.tradeCount === 1 ? 'trade' : 'trades'}
-                {w.mostTraded.pnlUsd !== null ? `, ${fmtUsd(w.mostTraded.pnlUsd, { signed: true })}` : ''}
-              </span>
-            </div>
-          </div>
+        <Kicker>YOUR TOP CALLS</Kicker>
+        <Headline size={40}>No winners. Yet.</Headline>
+        {mt && (
+          <Panel>
+            <Hero label={`YOUR MAIN CHARACTER · ${tokenName(mt).toUpperCase()}`} logo={mt} to={Math.round(mt.volumeUsd)} format="usd" size={40} />
+            <Stats
+              items={[
+                { label: 'TRADES ON IT', value: fmtInt(mt.tradeCount) },
+                { label: 'PNL ON IT', value: mt.pnlUsd === null ? 'unknown' : fmtUsd(mt.pnlUsd, { signed: true }), tone: mt.pnlUsd === null ? undefined : toneOf(mt.pnlUsd) },
+              ]}
+            />
+          </Panel>
         )}
         <p data-fx="up" className="body">
           {w.numbers.sellCount === 0
@@ -248,34 +239,34 @@ export function TopCalls({ w }: { w: FullWrap }) {
   }
   const [best, ...rest] = calls;
   const held = fmtDays(best.daysHeld);
+  const headline = best.gainPct >= 300 ? 'You caught a real one.' : best.gainPct >= 100 ? 'You doubled up. At least once.' : 'A win is a win.';
   return (
     <>
-      <p data-fx="sweep" className="kicker">{calls.length === 1 ? 'YOUR ONLY WINNING CALL' : `YOUR TOP ${calls.length} CALLS`}</p>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-        <span data-fx="zoomin"><TokenLogo address={best.address} symbol={best.symbol} size={52} /></span>
-        <p data-fx="chars" className="display" style={{ margin: 0, fontSize: tokenName(best).length > 7 ? 30 : 44, lineHeight: 1, overflowWrap: 'anywhere' }}>{tokenName(best)}</p>
-      </div>
-      <div data-fx="up" className="display" style={{ display: 'flex', alignItems: 'baseline', lineHeight: 1 }}>
-        <span style={{ fontSize: 76 }}>+</span>
-        <span data-fx="count" data-to={Math.round(best.gainPct)} data-dur="1.2" style={{ fontSize: 76 }}>{fmtInt(best.gainPct)}</span>
-        <span style={{ fontSize: 34 }}>%</span>
-      </div>
-      <p data-fx="up" className="body">
-        {fmtUsd(best.profitUsd, { signed: true })}{held ? ` in ${held}` : ''}. Bought early, sold into strength. Textbook.
-      </p>
-      {rest.length > 0 && (
-        <div data-fx="popkids" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-          {rest.map((c, i) => (
-            <div key={c.address} className="call-row">
-              <span style={{ fontSize: 13, width: 24 }}>#{i + 2}</span>
-              <TokenLogo address={c.address} symbol={c.symbol} size={26} />
-              <span className="display" style={{ flexGrow: 1, fontSize: 16, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis' }}>{tokenName(c)}</span>
-              <span style={{ fontSize: 13 }}>{fmtUsd(c.profitUsd, { signed: true })}</span>
-              <span className="display" style={{ fontSize: 16, minWidth: 64, textAlign: 'right' }}>{fmtPct(c.gainPct)}</span>
-            </div>
-          ))}
-        </div>
-      )}
+      <Kicker>{calls.length === 1 ? 'YOUR ONLY WINNING CALL' : `YOUR TOP ${calls.length} CALLS`}</Kicker>
+      <Headline size={32}>{headline}</Headline>
+      <Panel>
+        <Hero label={`BEST CALL · ${tokenName(best).toUpperCase()}`} logo={best} to={Math.round(best.gainPct)} prefix="+" suffix="%" size={50} />
+        <Stats
+          items={[
+            { label: 'PROFIT', value: fmtUsd(best.profitUsd, { signed: true }), tone: '#3DDC97' },
+            { label: 'HELD', value: held ?? 'n/a' },
+            { label: 'MULTIPLE', value: `${(best.gainPct / 100 + 1).toFixed(1)}x` },
+          ]}
+        />
+        {rest.length > 0 && (
+          <div data-fx="upkids" data-at=">-0.3" className="k-rows">
+            {rest.map((c, i) => (
+              <div key={c.address} className="k-row">
+                <span className="k-label">#{i + 2}</span>
+                <TokenLogo address={c.address} symbol={c.symbol} size={22} ring="#0B0B0F" />
+                <span className="display k-row-name">{tokenName(c)}</span>
+                <span className="k-row-sub">{fmtUsd(c.profitUsd, { signed: true })}</span>
+                <span className="display k-row-val">{fmtPct(c.gainPct)}</span>
+              </div>
+            ))}
+          </div>
+        )}
+      </Panel>
       <Bubble tilt={2} size={15}>Out of {fmtInt(w.numbers.tradeCount)} trades, {calls.length === 1 ? 'this one paid' : `these ${calls.length} paid`}.</Bubble>
       <Confetti />
     </>
@@ -309,59 +300,52 @@ export function HoldScore({ w }: { w: FullWrap }) {
   const theta = Math.PI * (1 - shown / 100);
   const x = 150 + 120 * Math.cos(theta);
   const y = 150 - 120 * Math.sin(theta);
-  const color = !known ? '#8B8D98' : shown < 50 ? '#FF4D2E' : '#0E9F6E';
-  const maxDays = known ? Math.max(win, lose, 0.01) : 1;
+  const color = !known ? '#8B8D98' : shown < 50 ? '#FF6A4D' : '#3DDC97';
   const ratio = known && win > 0 ? lose / win : null;
+  const backwards = known && lose > win;
 
   return (
     <>
-      <p data-fx="sweep" className="kicker" style={{ color: '#3A3D48' }}>HOLD SCORE</p>
-      <div data-fx="up" style={{ position: 'relative', width: 300, maxWidth: '100%', height: 166, alignSelf: 'center' }}>
-        <svg width="100%" height="166" viewBox="0 0 300 166" aria-hidden="true">
-          <path d="M30 150 A120 120 0 0 1 270 150" fill="none" stroke="#DCDDE3" strokeWidth="22" strokeLinecap="round" />
-          {shown > 0 && <path data-fx="draw" data-dur="1.4" d={`M30 150 A120 120 0 0 1 ${x.toFixed(1)} ${y.toFixed(1)}`} fill="none" stroke={color} strokeWidth="22" strokeLinecap="round" />}
-        </svg>
-        <div className="display" style={{ position: 'absolute', left: 0, right: 0, bottom: 0, textAlign: 'center' }}>
-          {known ? <span data-fx="count" data-to={score} data-dur="1.4" data-at="<" style={{ fontSize: 56 }}>{score}</span> : <span style={{ fontSize: 56 }}>?</span>}
-          <span style={{ fontSize: 16 }}> /100</span>
-        </div>
-      </div>
-      {known ? (
-        <>
-          <div data-fx="up" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-            {[
-              { label: 'Winners: you held', d: win, c: '#0E9F6E' },
-              { label: 'Losers: you held', d: lose, c: '#E5484D' },
-            ].map((r) => (
-              <div key={r.label} style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13 }}><span>{r.label}</span><span style={{ fontWeight: 700 }}>{fmtDays(r.d)}</span></div>
-                <div style={{ height: 12, borderRadius: 6, background: '#DCDDE3', overflow: 'hidden' }}>
-                  <div data-fx="growx" style={{ height: '100%', width: `${Math.max(3, (r.d / maxDays) * 100)}%`, background: r.c, borderRadius: 6 }} />
-                </div>
-              </div>
-            ))}
+      <Kicker color="#3A3D48">HOLD SCORE</Kicker>
+      <Headline size={28}>
+        {known ? (backwards ? 'Paper hands on winners. Diamond hands on losers.' : 'You let your winners run.') : HOLD_COPY[status]}
+      </Headline>
+      <Panel>
+        <Label>HOW LONG YOU HELD WINNERS VS LOSERS</Label>
+        <div style={{ position: 'relative', width: 260, maxWidth: '100%', height: 146, alignSelf: 'center' }}>
+          <svg width="100%" height="146" viewBox="0 0 300 166" aria-hidden="true">
+            <path d="M30 150 A120 120 0 0 1 270 150" fill="none" stroke="#2A2B33" strokeWidth="22" strokeLinecap="round" />
+            {shown > 0 && <path data-fx="draw" data-dur="1.4" data-at="<" d={`M30 150 A120 120 0 0 1 ${x.toFixed(1)} ${y.toFixed(1)}`} fill="none" stroke={color} strokeWidth="22" strokeLinecap="round" />}
+          </svg>
+          <div className="display" style={{ position: 'absolute', left: 0, right: 0, bottom: 0, textAlign: 'center', color }}>
+            {known ? <span data-fx="count" data-to={score} data-dur="1.4" data-at="<" style={{ fontSize: 52 }}>{score}</span> : <span style={{ fontSize: 52 }}>?</span>}
+            <span style={{ fontSize: 15, color: '#8E8E9A' }}> /100</span>
           </div>
-          {lose > win ? (
-            <>
-              <p data-fx="up" className="body" style={{ color: '#3A3D48' }}>
-                You sold winners {ratio && ratio >= 1.5 ? `${fmtInt(ratio)} times` : ''} faster than losers. Researchers call this the disposition effect: cutting gains short and letting losses run. Almost everyone does it.
-              </p>
-              <Bubble fg="#F4F4F0">Paper hands on winners. Diamond hands on losers. Iconic. Backwards.</Bubble>
-            </>
-          ) : (
-            <>
-              <p data-fx="up" className="body" style={{ color: '#3A3D48' }}>You let winners run longer than losers. Most traders do the opposite.</p>
-              <Bubble fg="#F4F4F0">Cut losers, ride winners. Who taught you this?</Bubble>
-            </>
-          )}
-        </>
+        </div>
+        {known && (
+          <Stats
+            items={[
+              { label: 'WINNERS HELD', value: fmtDays(win), tone: '#3DDC97', note: 'before you sold' },
+              { label: 'LOSERS HELD', value: fmtDays(lose), tone: '#FF6A4D', note: 'before you sold' },
+            ]}
+          />
+        )}
+      </Panel>
+      <Chips
+        items={[
+          known && score >= 70 && 'DIAMOND HANDS',
+          backwards && ratio !== null && ratio >= 1.5 && `SOLD WINNERS ${fmtInt(ratio)}X FASTER`,
+          known && !backwards && 'RARE DISCIPLINE',
+        ]}
+      />
+      {known ? (
+        <p data-fx="up" className="body" style={{ color: '#3A3D48' }}>
+          {backwards
+            ? 'Cutting gains short and letting losses run has a name: the disposition effect. Almost everyone does it.'
+            : 'Most traders do the opposite: sell winners fast, hold losers forever.'}
+        </p>
       ) : (
-        <>
-          <p data-fx="up" className="display" style={{ margin: 0, fontSize: 24, lineHeight: 1.2 }}>{HOLD_COPY[status]}</p>
-          <Caveat>
-            The hold score compares how long you held tokens you sold at a profit with tokens you sold at a loss, so it needs at least one of each.
-          </Caveat>
-        </>
+        <Caveat>The hold score compares how long you held tokens you sold at a profit with tokens you sold at a loss, so it needs at least one of each.</Caveat>
       )}
     </>
   );
@@ -382,19 +366,28 @@ function climb(multiple: number) {
   return pts.map(([a, b]) => `${a.toFixed(0)},${b.toFixed(0)}`).join(' ');
 }
 
+const price = (v: number) => new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumSignificantDigits: 3 }).format(v);
+
 export function PaperHandsScreen({ w }: { w: FullWrap }) {
   const ph = w.paperHands;
   if (!ph) {
     const neverSold = w.numbers.sellCount === 0;
     return (
       <>
-        <p data-fx="sweep" className="kicker">PAPER HANDS MOMENT</p>
-        <h1 data-fx="chars" className="display" style={{ margin: 0, fontSize: 40, lineHeight: 1.05 }}>{neverSold ? 'You never sold.' : 'No regrets here.'}</h1>
+        <Kicker>PAPER HANDS MOMENT</Kicker>
+        <Headline size={38}>{neverSold ? 'You never sold.' : 'No regrets here.'}</Headline>
+        <Panel>
+          <Hero label={neverSold ? `SELLS IN ${w.year}` : 'COINS THAT RAN AFTER YOU SOLD'} text="0" color="#3DDC97" />
+          {!neverSold && (
+            <Stats items={[{ label: 'SELLS', value: fmtInt(w.numbers.sellCount) }, { label: 'RAN 1.5X+ AFTER', value: 'none', tone: '#3DDC97' }]} />
+          )}
+        </Panel>
         <p data-fx="up" className="body">
           {neverSold
             ? 'Not a single sale this year, so nothing pumped after you let go. Diamond hands, or a forgotten seed phrase.'
             : 'Nothing you sold went on to more than 1.5x after you sold it. Your exits were fine.'}
         </p>
+        <Chips items={[!neverSold && 'CLEAN EXITS']} />
         <Bubble fg="#FFD23F">Rare W.</Bubble>
       </>
     );
@@ -403,26 +396,24 @@ export function PaperHandsScreen({ w }: { w: FullWrap }) {
   const mult = ph.multiple >= 10 ? fmtInt(ph.multiple) : ph.multiple.toFixed(1);
   return (
     <>
-      <p data-fx="sweep" className="kicker">PAPER HANDS MOMENT</p>
-      <h1 data-fx="up" className="display" style={{ margin: 0, fontSize: 32, lineHeight: 1.1, display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
-        You sold <TokenLogo address={ph.address} symbol={ph.symbol} size={34} ring="#FFD23F" /> {name}.
-      </h1>
-      <div data-fx="up" style={{ position: 'relative', background: '#0B0B0F', borderRadius: 22, padding: '20px 12px 12px' }}>
-        <svg viewBox="0 0 342 210" role="img" aria-label={`${name} price after you sold: it climbed to ${mult} times your sell price`} style={{ display: 'block', width: '100%', height: 'auto' }}>
-          <line x1="90" y1="10" x2="90" y2="200" stroke="#5A5A66" strokeWidth="1.5" strokeDasharray="4 5" />
-          <polyline data-fx="draw" data-dur="1.8" points={climb(ph.multiple)} fill="none" stroke="#C6FF3D" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" />
-          <circle data-fx="pop" data-at="<0.5" cx="90" cy="156" r="8" fill="#FF4D2E" stroke="#0B0B0F" strokeWidth="3" />
-          <text x="100" y="190" fill="#F4F4F0" fontFamily="JetBrains Mono, monospace" fontSize="13">you sold here</text>
+      <Kicker>PAPER HANDS MOMENT</Kicker>
+      <Headline size={30}>You sold {name}. It kept going.</Headline>
+      <Panel>
+        <Hero label={`${name.toUpperCase()} AFTER YOU SOLD`} logo={ph} text={`${mult}x`} color="#FF6A4D" size={50} />
+        <svg viewBox="0 0 342 200" role="img" aria-label={`${name} price after you sold: it climbed to ${mult} times your sell price`} style={{ display: 'block', width: '100%', height: 'auto' }}>
+          <line x1="90" y1="10" x2="90" y2="196" stroke="#5A5A66" strokeWidth="1.5" strokeDasharray="4 5" />
+          <polyline data-fx="draw" data-dur="1.6" data-at="<" points={climb(ph.multiple)} fill="none" stroke="#C6FF3D" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" />
+          <circle data-fx="pop" data-at="<0.4" cx="90" cy="156" r="8" fill="#FF6A4D" stroke="#0B0B0F" strokeWidth="3" />
+          <text x="100" y="188" fill="#B4B4BE" fontFamily="JetBrains Mono, monospace" fontSize="12">you sold here</text>
         </svg>
-        <div data-fx="stamp" data-at=">" className="display" style={{ position: 'absolute', right: 14, top: -22, width: 92, height: 92, borderRadius: '50%', background: '#FF4D2E', border: '4px solid #0B0B0F', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: mult.length > 3 ? 20 : 26, color: '#0B0B0F', transform: 'rotate(-12deg)' }}>{mult}x</div>
-      </div>
-      <p data-fx="up" className="body">
-        It did {mult}x without you, meaning the price is now {mult} times what you sold at.
-        {ph.leftOnTableUsd >= 1 ? ` That is ${fmtUsd(ph.leftOnTableUsd)} left on the table.` : ''}
-      </p>
-      <div data-fx="up" style={{ background: 'rgba(11,11,15,.08)', borderRadius: 18, padding: 16 }}>
-        <p className="body" style={{ margin: 0 }}>That one stings, and it is normal. The boring fix: decide your exit before you buy, not after.</p>
-      </div>
+        <Stats
+          items={[
+            { label: 'LEFT ON THE TABLE', value: ph.leftOnTableUsd >= 1 ? fmtUsd(ph.leftOnTableUsd) : 'under $1', tone: '#FF6A4D' },
+            { label: 'YOU SOLD AT', value: price(ph.soldAt) },
+          ]}
+        />
+      </Panel>
+      <Bubble fg="#FFD23F">The boring fix: pick your exit before you buy.</Bubble>
     </>
   );
 }
