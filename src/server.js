@@ -9,7 +9,13 @@ const app = express();
 
 app.set('trust proxy', 1); // Render sits behind one proxy; needed for per-IP rate limiting
 app.disable('x-powered-by');
-app.use(cors({ origin: process.env.FRONTEND_URL || false }));
+// FRONTEND_URL: one origin or a comma-separated list, e.g.
+// "https://cookorcope.vercel.app,http://localhost:5173". Trailing slashes are ignored.
+const allowedOrigins = (process.env.FRONTEND_URL || '')
+  .split(',')
+  .map((o) => o.trim().replace(/\/+$/, ''))
+  .filter(Boolean);
+app.use(cors({ origin: allowedOrigins.length ? allowedOrigins : false }));
 app.use(express.json());
 
 app.get('/api/health', async (req, res) => {

@@ -18,7 +18,7 @@ Node 20+.
 | --- | --- |
 | `COINGECKO_API_KEY` | CoinGecko Pro API key (Analyst plan). Server side only, never sent to the client or logged. |
 | `DATABASE_URL` | Neon connection string (`...?sslmode=require`). |
-| `FRONTEND_URL` | The only origin allowed by CORS, e.g. `https://cookorcope.xyz`. |
+| `FRONTEND_URL` | Origins allowed by CORS, comma-separated, e.g. `https://your-app.vercel.app,http://localhost:5173`. Exact match: scheme, host and port, no path. |
 | `PORT` | Port to listen on (Render sets this itself). |
 
 ## Database (Neon)
