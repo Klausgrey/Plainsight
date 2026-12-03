@@ -1,0 +1,89 @@
+// Shape of GET /api/wrap/:address, as built by cook-or-cope-backend/src/services/wrapStats.js.
+
+export type Verdict = 'COOK' | 'COPE';
+
+export type TraderType =
+  | 'Exit Liquidity Enjoyer'
+  | 'Degen Speedrunner'
+  | 'Certified Chef'
+  | 'Bag Holder Supreme'
+  | 'Vibes Trader';
+
+export interface WrapNumbers {
+  tradeCount: number;
+  buyCount: number;
+  sellCount: number;
+  tokensTouched: number;
+  volumeUsd: number;
+  monthly: number[]; // 12 entries, Jan..Dec
+  busiestMonth: string | null; // "Mar"
+  favouriteHourUtc: number | null; // 0..23
+  nightTrades: number; // 00:00 to 04:59 UTC
+}
+
+export interface TopCall {
+  symbol: string | null;
+  address: string;
+  gainPct: number;
+  profitUsd: number;
+  daysHeld: number | null;
+}
+
+export interface WorstToken {
+  symbol: string | null;
+  address: string;
+  lossPct: number | null; // positive magnitude
+  lossUsd: number; // positive magnitude
+  daysHeld: number | null;
+  firstBuyAt: string | null;
+}
+
+export interface MostTraded {
+  symbol: string | null;
+  address: string;
+  volumeUsd: number;
+  tradeCount: number;
+  pnlUsd: number | null; // null when the token was bought before 2026 (cost unknown)
+}
+
+/** Why a hold score is (or is not) there. Only "ok" comes with a score. */
+export type HoldStatus = 'ok' | 'no_sells' | 'only_winners' | 'only_losers';
+
+export interface PaperHands {
+  symbol: string | null;
+  address: string;
+  soldAt: number; // average sell price, USD
+  multiple: number; // current price / sell price
+  leftOnTableUsd: number;
+}
+
+export interface Wrap {
+  wallet: string;
+  year: number;
+  generatedAt: string;
+  cached: boolean;
+  dataUntil: string;
+  empty: boolean;
+  attribution: string;
+  numbers: WrapNumbers | null;
+  pnl: { realizedUsd: number; unrealizedUsd: number; totalUsd: number } | null;
+  ladder: { bucket: string; crowdPct: number | null } | null;
+  topCalls: TopCall[];
+  mostTraded: MostTraded | null;
+  worstToken: WorstToken | null;
+  holdScore: { score: number | null; status: HoldStatus; avgWinnerHoldDays: number | null; avgLoserHoldDays: number | null } | null;
+  paperHands: PaperHands | null;
+  traderType: TraderType | null;
+  verdict: Verdict | null;
+}
+
+/** A wrap with every section present (empty: false). */
+export type FullWrap = Wrap & {
+  empty: false;
+  numbers: WrapNumbers;
+  pnl: NonNullable<Wrap['pnl']>;
+  ladder: NonNullable<Wrap['ladder']>;
+  holdScore: NonNullable<Wrap['holdScore']>;
+  traderType: TraderType;
+  verdict: Verdict;
+};
