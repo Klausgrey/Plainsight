@@ -4,7 +4,6 @@ import type { ReactNode } from 'react';
 import type { FullWrap } from '../types';
 import TokenLogo from '../tokens/TokenLogo';
 import { fmtDays, fmtInt, fmtPct, fmtUsd, fmtUsdCompact, MONTHS_LONG, tokenName } from '../lib/format';
-import { rarity } from '../lib/badges';
 import { Chips, Headline, Hero, Kicker, Label, Panel, Stats } from './kit';
 
 export { LADDER } from '../lib/ladder';
@@ -124,7 +123,16 @@ export function Numbers({ w }: { w: FullWrap }) {
           <div className="k-chart" aria-hidden="true">
             <div data-fx="growykids" data-at=">-0.4" className="k-bars">
               {n.monthly.map((m, i) => (
-                <div key={i} style={{ height: `${Math.max(3, (m / max) * 100)}%`, background: m === max ? '#C6FF3D' : 'rgba(255,255,255,.28)' }} />
+                <div
+                  key={i}
+                  title={`${fmtInt(m)} trades`}
+                  // Square-root scale with a floor: one huge month would otherwise flatten the
+                  // rest. Any month with trades gets a real bar; only empty months stay a stub.
+                  style={{
+                    height: m > 0 ? `${16 + 84 * Math.sqrt(m / max)}%` : '3%',
+                    background: m === max ? '#C6FF3D' : m > 0 ? 'rgba(255,255,255,.42)' : 'rgba(255,255,255,.12)',
+                  }}
+                />
               ))}
             </div>
             <div className="k-months">{'JFMAMJJASOND'.split('').map((m, i) => <span key={i}>{m}</span>)}</div>
@@ -149,12 +157,27 @@ export function Numbers({ w }: { w: FullWrap }) {
 
 // ---------- PnL ----------
 
-function pnlRoast(total: number) {
-  if (total <= -1000) return "You didn't lose money. You donated liquidity.";
-  if (total < -1) return 'Small losses. Expensive lessons, cheap tuition.';
-  if (total < 1) return 'Perfectly balanced. Like nothing happened.';
-  if (total < 1000) return 'Green is green. Nobody needs to know how much.';
-  return 'Okay chef. Somebody had a year.';
+// Headline: say plainly what happened first, then the joke. No jargon.
+function pnlHeadline(total: number) {
+  if (total <= -1000) return 'You lost money. The market says thanks.';
+  if (total < -1) return 'A small loss. Call it tuition.';
+  if (total < 1) return 'You broke even. Perfectly balanced.';
+  if (total < 1000) return 'You made money. Green is green.';
+  return 'You made real money. Chef.';
+}
+
+// One plain sentence on where this result sits among other traders.
+function crowdLine(i: number) {
+  const row = LADDER[i];
+  const winPct = Math.round(LADDER.filter((l) => l.win).reduce((t, l) => t + l.crowdPct, 0));
+  if (row.win) {
+    const top = LADDER.slice(0, i + 1).reduce((t, l) => t + l.crowdPct, 0);
+    return top <= 50
+      ? `That puts you in the top ${Math.round(top * 10) / 10}% of traders.`
+      : `You're with the ${winPct} out of 100 who made money.`;
+  }
+  if (row.crowdPct < 10) return `Only 1 in ${fmtInt(Math.round(100 / row.crowdPct))} traders ${row.bucket.toLowerCase()}.`;
+  return `You're with the ${100 - winPct} out of 100 who lost money.`;
 }
 
 const toneOf = (v: number) => (v >= 1 ? '#3DDC97' : v <= -1 ? '#FF6A4D' : '#FFFFFF');
@@ -164,44 +187,90 @@ export function Pnl({ w }: { w: FullWrap }) {
   const cents = Math.round(Math.abs(totalUsd) * 100) % 100;
   const flat = w.ladder.bucket === 'flat';
   const you = LADDER.findIndex((l) => l.bucket === w.ladder.bucket);
-  const maxPct = Math.max(...LADDER.map((l) => l.crowdPct));
   const mostlyOnPaper = Math.abs(realizedUsd) < 1 && Math.abs(unrealizedUsd) >= 1;
+  const lost = totalUsd <= -1;
+  const winPct = Math.round(LADDER.filter((l) => l.win).reduce((t, l) => t + l.crowdPct, 0));
+  // Where the "you" marker sits on the bar: the middle of your group.
+  const before = you < 0 ? 0 : LADDER.slice(0, you).reduce((t, l) => t + l.crowdPct, 0);
+  const mark = you < 0 ? 0 : Math.min(97, Math.max(3, before + LADDER[you].crowdPct / 2));
+  const half = (v: number, sold: boolean) =>
+    v <= -1 ? (sold ? 'gone for good' : 'on paper, can still change') : v >= 1 ? (sold ? 'in your pocket' : 'on paper, can still change') : 'nothing here';
+
+  // The coins behind the total: biggest win, biggest loss, and the one traded most.
+  // Each row only appears when the wrap has it; the same coin is never listed twice.
+  const best = w.topCalls[0];
+  const coins: { key: string; label: string; t: { address: string; symbol: string | null }; usd: number }[] = [];
+  if (best && best.profitUsd >= 1) coins.push({ key: 'best', label: 'BIGGEST WIN', t: best, usd: best.profitUsd });
+  if (w.worstToken && w.worstToken.lossUsd >= 1) coins.push({ key: 'worst', label: 'BIGGEST LOSS', t: w.worstToken, usd: -w.worstToken.lossUsd });
+  const mt = w.mostTraded;
+  if (mt && mt.pnlUsd !== null && Math.abs(mt.pnlUsd) >= 1 && !coins.some((c) => c.t.address === mt.address)) {
+    coins.push({ key: 'most', label: 'MOST TRADED', t: mt, usd: mt.pnlUsd });
+  }
 
   return (
     <>
       <Kicker>YOUR {w.year} PROFIT AND LOSS</Kicker>
-      <Headline size={28}>{pnlRoast(totalUsd)}</Headline>
+      <Headline size={28}>{pnlHeadline(totalUsd)}</Headline>
       <Panel>
-        <Hero label="TOTAL PNL" to={Math.trunc(totalUsd)} format="usds" suffix={`.${String(cents).padStart(2, '0')}`} color={toneOf(totalUsd)} size={48} />
+        <Hero
+          label={lost ? `TOTAL LOST IN ${w.year}` : flat ? `TOTAL IN ${w.year}` : `TOTAL MADE IN ${w.year}`}
+          to={Math.trunc(Math.abs(totalUsd))}
+          format="usd"
+          suffix={`.${String(cents).padStart(2, '0')}`}
+          color={toneOf(totalUsd)}
+          size={48}
+        />
         <Stats
           items={[
-            { label: 'SOLD (LOCKED IN)', value: fmtUsd(realizedUsd, { signed: true }), tone: toneOf(realizedUsd) },
-            { label: 'STILL HOLDING', value: fmtUsd(unrealizedUsd, { signed: true }), tone: toneOf(unrealizedUsd) },
+            { label: 'ON COINS YOU SOLD', value: fmtUsd(realizedUsd, { signed: true }), tone: toneOf(realizedUsd), note: half(realizedUsd, true) },
+            { label: 'ON COINS YOU STILL HOLD', value: fmtUsd(unrealizedUsd, { signed: true }), tone: toneOf(unrealizedUsd), note: half(unrealizedUsd, false) },
           ]}
         />
+        {coins.length > 0 && (
+          <div data-fx="upkids" data-at=">-0.2" className="k-coins">
+            {coins.map((c) => (
+              <div key={c.key} className="k-coin">
+                <TokenLogo address={c.t.address} symbol={c.t.symbol} size={30} ring="#0B0B0F" />
+                <div className="k-coin-name">
+                  <span className="k-label">{c.label}</span>
+                  <span className="display">{tokenName(c.t)}</span>
+                </div>
+                <span className="display k-coin-usd" style={{ color: toneOf(c.usd) }}>{fmtUsd(c.usd, { signed: true })}</span>
+              </div>
+            ))}
+          </div>
+        )}
       </Panel>
       {mostlyOnPaper ? (
-        <Caveat>You have not closed a trade at a profit or loss yet, so all of this is on paper and there is no ranking to show.</Caveat>
-      ) : (
+        <Caveat>You have not sold anything at a profit or loss yet, so all of this is on paper and there is nothing to compare.</Caveat>
+      ) : !flat && you >= 0 ? (
         <Panel>
-          <Label>WHERE YOUR SOLD TRADES LAND</Label>
-          <div data-fx="upkids" data-at=">-0.2" className="k-ladder">
-            {LADDER.map((l, i) => {
-              const isYou = i === you;
-              const bar = isYou ? (l.win ? '#C6FF3D' : '#FF6A4D') : 'rgba(255,255,255,.22)';
-              return (
-                <div key={l.bucket} className={isYou ? 'k-rung k-you' : 'k-rung'} style={{ color: isYou ? bar : undefined }}>
-                  <span>{l.bucket}{isYou ? '  ← you' : ''}</span>
-                  <span>{l.crowdPct}%</span>
-                  <div className="k-track"><div style={{ width: `${Math.max(3, (l.crowdPct / maxPct) * 100)}%`, background: bar }} /></div>
-                </div>
-              );
-            })}
+          <Label>HOW YOU COMPARE TO OTHER TRADERS</Label>
+          <p data-fx="up" className="k-crowd-line">{crowdLine(you)}</p>
+          <div data-fx="up" className="k-crowd">
+            <div className="k-crowd-you" style={{ left: `${mark}%` }}>YOU ▾</div>
+            <div className="k-crowd-bar">
+              {LADDER.map((l, i) => (
+                <div
+                  key={l.bucket}
+                  title={`${l.bucket}: ${l.crowdPct}%`}
+                  style={{
+                    width: `${l.crowdPct}%`,
+                    background: l.win ? '#3DDC97' : '#FF6A4D',
+                    opacity: i === you ? 1 : 0.45,
+                  }}
+                />
+              ))}
+            </div>
+            <div className="k-crowd-key">
+              <span style={{ color: '#3DDC97' }}>{winPct} IN 100 MADE MONEY</span>
+              <span style={{ color: '#FF6A4D' }}>{100 - winPct} IN 100 LOST</span>
+            </div>
           </div>
         </Panel>
-      )}
-      <Chips items={[flat ? 'DEAD EVEN' : rarity(w)]} />
-      {!mostlyOnPaper && <p data-fx="up" className="k-fine">Crowd: pump.fun wallets, April 2026, realized PnL. Source: CoinGecko Research.</p>}
+      ) : null}
+      <Chips items={[flat ? 'DEAD EVEN' : null]} />
+      {!mostlyOnPaper && !flat && <p data-fx="up" className="k-fine">Other traders: pump.fun wallets, April 2026. Source: CoinGecko Research.</p>}
     </>
   );
 }

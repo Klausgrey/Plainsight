@@ -16,7 +16,7 @@
 import type { ReactNode } from 'react';
 import type { FullWrap } from '../types';
 import { fmtHour, fmtInt, fmtDays, tokenName } from '../lib/format';
-import { AlsoMeMeme, CoinAtNightArt, ExpectationMeme, NobodyMeme } from './templates';
+import { ChatMeme, ExpectationMeme, FortuneMeme } from './templates';
 
 export type MemeSlot = 'numbers' | 'pnl' | 'topCalls' | 'holdScore' | 'paperHands';
 
@@ -28,6 +28,14 @@ export interface MemeDef {
   when: (w: FullWrap) => boolean;
   render: (w: FullWrap) => ReactNode;
 }
+
+// Fortunes by the hour the wallet trades most (UTC). One per part of the day.
+const SLOTS: { id: string; from: number; to: number; title: string; fortune: string }[] = [
+  { id: 'night', from: 0, to: 5, title: 'Night owl. Certified.', fortune: 'Old trader superstition: nothing good gets bought after midnight.' },
+  { id: 'morning', from: 5, to: 12, title: 'Early bird energy.', fortune: 'There is a theory that people who trade in the morning get luckier.' },
+  { id: 'afternoon', from: 12, to: 18, title: 'Lunch break trader.', fortune: 'Legend says the best calls are made on a lunch break.' },
+  { id: 'evening', from: 18, to: 24, title: 'After-hours operator.', fortune: 'Ancient wisdom: the best trade after dark is the one you did not make.' },
+];
 
 function tradesPerDay(w: FullWrap) {
   const days = Math.max(1, Math.round((Date.parse(w.dataUntil) - Date.UTC(w.year, 0, 1)) / 86_400_000));
@@ -44,38 +52,46 @@ export const MEMES: MemeDef[] = [
     when: (w) => w.numbers.tradeCount >= 100 && tradesPerDay(w).perDay >= 3,
     render: (w) => {
       const { days, perDay } = tradesPerDay(w);
+      const n = w.numbers;
       return (
-        <AlsoMeMeme
-          // What you tell people vs what the wallet says. Readable in one second, no crypto jargon.
-          meLabel="ME, TO MY FRIENDS"
-          me="I barely trade."
-          alsoLabel="MY WALLET"
-          alsoMe={`${fmtInt(w.numbers.tradeCount)} trades. ${fmtInt(w.numbers.tokensTouched)} coins. ${perDay >= 10 ? fmtInt(perDay) : perDay.toFixed(1)} a day.`}
+        <ChatMeme
+          title="You barely trade. Sure."
+          you="nah I barely trade tbh"
+          replyFrom="YOUR WALLET"
+          reply={`${fmtInt(n.tradeCount)} trades this year.`}
+          stats={[
+            { label: 'TRADES', value: fmtInt(n.tradeCount) },
+            { label: 'COINS', value: fmtInt(n.tokensTouched) },
+            { label: 'PER DAY', value: perDay >= 10 ? fmtInt(perDay) : perDay.toFixed(1) },
+          ]}
           caption={`That's every day for ${fmtInt(days)} days. Your thumb deserves a pension.`}
         />
       );
     },
   },
   {
-    id: 'night-owl',
+    id: 'fortune',
     after: 'topCalls',
-    bg: '#FFFFFF',
-    next: 'Too real',
-    // Only when they actually trade at night: a 2pm trader gets no 3am meme.
-    when: (w) => w.numbers.favouriteHourUtc !== null && w.numbers.nightTrades >= 5,
+    // The fortune depends on when they trade most, so a 7am trader and a 3am trader
+    // each get their own. Framed as superstition, never as a claim about luck.
+    bg: '#FFF1D6',
+    next: 'Noted',
+    when: (w) => w.numbers.favouriteHourUtc !== null && w.numbers.tradeCount >= 20,
     render: (w) => {
-      const hour = w.numbers.favouriteHourUtc!;
-      const isNight = hour < 5;
+      const n = w.numbers;
+      const hour = n.favouriteHourUtc!;
+      const at = fmtHour(hour);
+      const slot = SLOTS.find((s) => hour >= s.from && hour < s.to)!;
       return (
-        <NobodyMeme
-          setup={['Nobody:', 'Absolutely nobody:']}
-          subject={isNight ? `You at ${fmtHour(hour)}:` : 'You at 2am:'}
-          art={<CoinAtNightArt clock={isNight ? `${hour}:00 AM` : '2:00 AM'} />}
-          punchline={'"ONE MORE TRADE"'}
+        <FortuneMeme
+          title={slot.title}
+          fortune={slot.fortune}
+          lucky={[hour, n.tokensTouched, n.tradeCount].filter((x) => x > 0)}
           caption={
             <>
-              {fmtInt(w.numbers.nightTrades)} trades between midnight and 5am
-              {isNight ? `. Your favourite hour was ${fmtHour(hour)}` : ''}. Times are UTC.
+              Your busiest hour was {at} UTC
+              {n.nightTrades > 0 && slot.id !== 'night' ? `, and ${fmtInt(n.nightTrades)} trades still happened between midnight and 5am` : ''}.
+              Lucky numbers: that hour, coins touched, total trades.
             </>
           }
         />
@@ -86,7 +102,7 @@ export const MEMES: MemeDef[] = [
     id: 'expectation-reality',
     after: 'holdScore',
     bg: '#FFFFFF',
-    next: 'Next',
+    next: 'Painful',
     // Needs a token that actually lost money.
     when: (w) => w.worstToken !== null && w.worstToken.lossUsd > 0,
     render: (w) => {
@@ -94,16 +110,13 @@ export const MEMES: MemeDef[] = [
       const held = fmtDays(t.daysHeld);
       return (
         <ExpectationMeme
-          expected="What you expected"
-          reality={<>What {tokenName(t)} did</>}
+          title={<>{tokenName(t)} was supposed to moon.</>}
           token={t}
           stamp={t.lossPct !== null ? `-${fmtInt(t.lossPct)}%` : `-$${fmtInt(t.lossUsd)}`}
-          caption={
-            <>
-              {tokenName(t)} cost you ${fmtInt(t.lossUsd)}
-              {held ? `, and you held it for ${held}` : ''}.
-            </>
-          }
+          stats={[
+            { label: 'YOU LOST', value: `$${fmtInt(t.lossUsd)}` },
+            ...(held ? [{ label: 'HELD FOR', value: held }] : []),
+          ]}
         />
       );
     },

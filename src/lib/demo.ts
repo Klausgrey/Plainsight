@@ -96,7 +96,7 @@ export const DEMO_COOK_WRAP: FullWrap = {
   wallet: 'demo-cook',
   numbers: {
     tradeCount: 412, buyCount: 230, sellCount: 182, tokensTouched: 24, volumeUsd: 86300,
-    monthly: [58, 49, 31, 22, 40, 27, 19, 33, 36, 41, 30, 26], busiestMonth: 'Jan', favouriteHourUtc: 15, nightTrades: 2,
+    monthly: [58, 49, 31, 22, 40, 27, 19, 33, 36, 41, 30, 26], busiestMonth: 'Jan', favouriteHourUtc: 7, nightTrades: 2,
   },
   pnl: { realizedUsd: 9840.5, unrealizedUsd: 2310.2, totalUsd: 12150.7 },
   ladder: { bucket: 'Made over $1,000', crowdPct: 5.4 },
