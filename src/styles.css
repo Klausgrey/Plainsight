@@ -184,10 +184,15 @@ button:focus-visible, input:focus-visible, a:focus-visible { outline: 3px solid 
 }
 
 /* the flame wall (the app's flame, repeated) */
-.rv-flames { position: absolute; inset: 0; z-index: 8; pointer-events: none; visibility: hidden; clip-path: inset(-200% 0 0 0); } /* tips may rise above, nothing hangs below the trailing edge */
-.rv-flames-base { position: absolute; left: 0; right: 0; bottom: 0; height: 100%; background: linear-gradient(rgba(255,138,61,0), #FF8A3D 22%, #FF4D2E 55%); }
-.rv-flame { position: absolute; bottom: -32%; height: 150%; transform-origin: 50% 100%; }
-.rv-flame svg { width: 100%; height: 100%; display: block; overflow: visible; }
+.rv-bloom {
+  position: absolute; z-index: 8; border-radius: 50%; pointer-events: none; visibility: hidden;
+  background: #FF4D2E; box-shadow: 0 0 120px 60px rgba(255, 77, 46, .55); will-change: transform;
+}
+.rv-bloom-core {
+  position: absolute; inset: 0; border-radius: 50%;
+  background: radial-gradient(circle, #FFF6D6 0%, #FFE58A 10%, #FFD23F 20%, #FF8A3D 38%, #FF4D2E 62%);
+}
+.rv-embers { position: absolute; inset: 0; z-index: 9; pointer-events: none; overflow: hidden; }
 .rv-ember { position: absolute; bottom: 4%; width: 7px; height: 7px; border-radius: 50%; opacity: 0; }
 
 /* order up */
@@ -318,6 +323,13 @@ button:focus-visible, input:focus-visible, a:focus-visible { outline: 3px solid 
 }
 .music-toggle:active { transform: scale(.92); }
 .music-toggle[aria-pressed='false'] { opacity: .55; }
+.music-blocked {
+  width: auto; padding: 0 14px; gap: 7px; display: flex; align-items: center; border-radius: 20px;
+  font-size: 12px; font-weight: 700; letter-spacing: .02em; opacity: 1;
+  animation: music-call 1.6s ease-in-out infinite;
+}
+@keyframes music-call { 50% { box-shadow: 0 0 0 6px rgba(198, 255, 61, .25); } }
+@media (prefers-reduced-motion: reduce) { .music-blocked { animation: none; } }
 
 /* ---------- story kit (screens/kit.tsx): the share card's layout, on every screen ---------- */
 .k-headline { margin: 0; line-height: 1.06; letter-spacing: -.01em; }

@@ -23,11 +23,20 @@ let timer: number | null = null;
 let step = 0;
 let nextAt = 0;
 let wanted = false;
-const listeners = new Set<(on: boolean) => void>();
+/** off: user muted it. blocked: wants to play, browser is waiting for a tap. on: playing. */
+export type MusicState = 'off' | 'blocked' | 'on';
+const listeners = new Set<(s: MusicState) => void>();
+const emit = () => { const s = musicState(); listeners.forEach((fn) => fn(s)); };
+
+export function musicState(): MusicState {
+  if (musicMuted()) return 'off';
+  if (!ctx || ctx.state !== 'running') return 'blocked';
+  return 'on';
+}
 
 export const musicMuted = () => localStorage.getItem(KEY) === 'off';
 
-export function onMusicChange(fn: (on: boolean) => void) {
+export function onMusicChange(fn: (s: MusicState) => void) {
   listeners.add(fn);
   return () => listeners.delete(fn);
 }
@@ -55,7 +64,7 @@ export function startMusic() {
   }
   master.gain.cancelScheduledValues(ctx.currentTime);
   master.gain.setTargetAtTime(0.22, ctx.currentTime, 0.4); // fade in
-  listeners.forEach((fn) => fn(true));
+  emit();
 }
 
 export function setMusic(on: boolean) {
@@ -75,7 +84,7 @@ export function setMusic(on: boolean) {
       }
     }, 600);
   }
-  listeners.forEach((fn) => fn(false));
+  emit();
 }
 
 export const musicPlaying = () => wanted && !musicMuted() && timer !== null;
@@ -84,6 +93,7 @@ function setup() {
   const AC = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
   if (!AC) return;
   ctx = new AC();
+  ctx.onstatechange = emit; // suspended -> running when the browser lets us play
   master = ctx.createGain();
   master.gain.value = 0;
   // A gentle low-pass on everything: warm, radio-in-the-next-room, never harsh.

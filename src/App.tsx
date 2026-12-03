@@ -9,7 +9,7 @@ import gsap from 'gsap';
 import { enterScreen, exitScreen, reducedMotion } from './lib/fx';
 import { playTransition, ROTATION, type Origin } from './lib/transitions';
 import { prefetchLogos } from './tokens/logos';
-import { musicMuted, onMusicChange, setMusic, startMusic } from './lib/music';
+import { musicState, onMusicChange, setMusic, startMusic, type MusicState } from './lib/music';
 
 const SLOW_MS = 8000;
 const isDemo = (a: string) => a === 'demo' || a.startsWith('demo-');
@@ -108,6 +108,10 @@ export default function App() {
     checkHealth(ctrl.signal).then((h) => { if (!ctrl.signal.aborted) setHealth(h); });
     return () => ctrl.abort();
   }, []);
+
+  // Ask for music as soon as the app opens. A browser may hold it until the first tap;
+  // the toggle then says "Tap for sound" so nobody wonders where it went.
+  useEffect(() => { startMusic(); }, []);
 
   // ?w=<address> opens straight into a wallet (shared links, ?w=demo).
   useEffect(() => {
@@ -222,7 +226,7 @@ export default function App() {
       onPointerCancel={() => { swipe.current = null; }}
     >
       {cur.marquee && <BgType key={cur.id} text={cur.marquee} />}
-      {i > 0 && <MusicToggle />}
+      <MusicToggle />
       {segPos >= 0 && (
         <div className="segs" aria-hidden="true">
           {segs.map((s, k) => (
@@ -298,10 +302,22 @@ function useFit() {
   return fit;
 }
 
-/** Speaker button, top right: music on or off. The choice is remembered. */
+/**
+ * Music, top right. Three states: on, off (the user's choice, remembered), and blocked:
+ * the browser is holding the sound until a tap, so it says so and the tap starts it.
+ */
 function MusicToggle() {
-  const [on, setOn] = useState(() => !musicMuted());
-  useEffect(() => { const off = onMusicChange(setOn); return () => { off(); }; }, []);
+  const [state, setState] = useState<MusicState>(musicState);
+  useEffect(() => { const off = onMusicChange(setState); return () => { off(); }; }, []);
+  const on = state === 'on';
+  if (state === 'blocked') {
+    return (
+      <button type="button" className="music-toggle music-blocked" aria-label="Tap to turn on sound" onClick={() => startMusic()}>
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M9 18V5l12-2v13" stroke="currentColor" strokeWidth="2" fill="none" /><circle cx="6" cy="18" r="3" /><circle cx="18" cy="16" r="3" /></svg>
+        <span>Tap for sound</span>
+      </button>
+    );
+  }
   return (
     <button type="button" className="music-toggle" aria-pressed={on} aria-label={on ? 'Turn music off' : 'Turn music on'} onClick={() => setMusic(!on)}>
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">

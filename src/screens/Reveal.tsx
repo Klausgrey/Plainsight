@@ -2,7 +2,7 @@
 //   1. PREHEAT  a stove burner heats from cold blue to white-hot while the wallet loads;
 //               the temperature climbs and waits near 400° until the data is in.
 //   2. DING     the data lands: a heat ring bursts out and the screen jolts.
-//   3. FLAME-UP the app's flame, repeated into a wall of fire, rises and swallows the screen.
+//   3. BLOOM    the burner's glow swells to fill the screen, then cools into the order's red.
 //   4. ORDER UP the flames lift off and a receipt prints out of a slot: the wallet's year,
 //               as an order. The verdict line stays sealed until the end of the story.
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
@@ -21,11 +21,8 @@ const LINES = [
   'Asking CoinGecko what your coins are worth now...',
   'Checking if you took it off the heat too early...',
 ];
-const FLAMES = 11;
 // The story's courses, in order. Each one is a screen that always exists, with a fallback.
 const COURSES = ['THE NUMBERS', 'PROFIT & LOSS', 'TOP CALLS', 'HOLD SCORE', 'PAPER HANDS'];
-const FLAME_OUTER = 'M12 1c1 7 8 10 8 19a8 8 0 0 1-16 0c0-5 3-7 4-11 1 3 2 4 3 4 0-5 1-8 1-12z';
-const FLAME_INNER = 'M12 16c1 3 4 4 4 8a4 4 0 0 1-8 0c0-2 1-3 2-5 .5 1 1 1.5 1.5 1.5 0-2 .5-3 .5-4.5z';
 
 /** Colour along the heat scale, p from 0 to 1. */
 function heat(p: number) {
@@ -104,46 +101,43 @@ export default function Reveal(p: {
     tl.call(() => buzz([18, 40, 30]));
     tl.to(ding, { scale: 9, autoAlpha: 0, duration: 0.7, ease: 'expo.out' });
     tl.to(el, { keyframes: [{ x: -14, duration: 0.05 }, { x: 12, duration: 0.05 }, { x: -8, duration: 0.05 }, { x: 0, duration: 0.08 }] }, '<');
-    // FLAME-UP: one continuous pass. The wall travels bottom to top on an accelerating
-    // ease, so it never decelerates and parks at the top. While it covers the screen the
-    // order is swapped in underneath, and the wall's trailing edge uncovers it.
-    const wall = el.querySelector('.rv-flames');
-    const PASS = 1.15;
-    tl.set(wall, { autoAlpha: 1, yPercent: 100 }, '-=0.45');
-    tl.set(el.querySelector('.rv-flames-base'), { yPercent: 0 }, '<');
-    tl.to(wall, { yPercent: -150, duration: PASS, ease: 'power1.in' }, '<');
-    // Tongues grow out of the wall as it climbs, centre first.
-    tl.fromTo(el.querySelectorAll('.rv-flame'), { y: 0, yPercent: 45, scaleY: 0.6 }, { yPercent: () => gsap.utils.random(-14, 4), scaleY: 1, duration: 0.5, ease: 'power2.out', stagger: { each: 0.025, from: 'center' } }, '<');
-    tl.fromTo(el.querySelectorAll('.rv-ember'), { y: 0, autoAlpha: 1 }, { y: () => -gsap.utils.random(300, 900), x: () => gsap.utils.random(-80, 80), autoAlpha: 0, duration: 1.2, ease: 'power2.out', stagger: 0.015 }, '<');
-    // yPercent hits 0 (full cover) at sqrt(100/250) of the pass with power1.in.
-    tl.call(done, [], `<${(PASS * Math.sqrt(100 / 250)).toFixed(2)}`);
-    tl.set(wall, { autoAlpha: 0 }, `<${PASS}`);
+    // BLOOM: the burner's white-hot glow swells out of the burner until it fills the
+    // screen, accelerating the whole way so it never parks. It is already the order
+    // screen's red at its rim; once it covers everything the order mounts underneath and
+    // the hot core cools away, so the two screens meet with no seam.
+    const bloom = el.querySelector<HTMLElement>('.rv-bloom')!;
+    const core = el.querySelector<HTMLElement>('.rv-bloom-core')!;
+    const box = el.getBoundingClientRect();
+    const b = el.querySelector('.rv-burner')!.getBoundingClientRect();
+    const cx = b.left + b.width / 2 - box.left;
+    const cy = b.top + b.height / 2 - box.top;
+    const r = Math.hypot(Math.max(cx, box.width - cx), Math.max(cy, box.height - cy)) * 1.08;
+    const BLOOM = 0.9;
+    tl.set(bloom, { autoAlpha: 1, width: r * 2, height: r * 2, left: cx - r, top: cy - r, scale: 0.04 }, '-=0.5');
+    tl.to(bloom, { scale: 1, duration: BLOOM, ease: 'power2.in' }, '<');
+    tl.fromTo(el.querySelectorAll('.rv-ember'), { y: 0, autoAlpha: 1 }, { y: () => -gsap.utils.random(400, 1000), x: () => gsap.utils.random(-90, 90), autoAlpha: 0, duration: () => gsap.utils.random(1.2, 2), ease: 'power2.out', stagger: 0.02 }, '<0.2');
+    tl.call(done, [], `<${(BLOOM - 0.2).toFixed(2)}`);
+    // Cool down: the white-hot centre fades to the flat red, then the bloom lets go.
+    tl.to(core, { autoAlpha: 0, duration: 0.7, ease: 'power1.out' }, '>');
+    tl.to(bloom, { autoAlpha: 0, duration: 0.5, ease: 'power1.out' }, '<0.35');
     return () => {
       tl.kill();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [p.wrap]);
 
-  // Flames flicker the whole time they exist.
-  useLayoutEffect(() => {
-    if (reducedMotion() || !root.current) return;
-    const ctx = gsap.context(() => {
-      gsap.to('.rv-flame svg', { scaleY: () => gsap.utils.random(1.05, 1.2), scaleX: () => gsap.utils.random(0.88, 0.97), duration: () => gsap.utils.random(0.18, 0.32), repeat: -1, yoyo: true, ease: 'sine.inOut', transformOrigin: '50% 100%' });
-    }, root);
-    return () => ctx.revert();
-  }, []);
 
   // 4. ORDER UP: flames lift off, the receipt prints, the headline rises like heat.
   useLayoutEffect(() => {
     if (stage !== 'order' || !root.current) return;
     const el = root.current;
     if (reducedMotion()) {
-      gsap.set(el.querySelector('.rv-flames'), { autoAlpha: 0 });
+      gsap.set(el.querySelector('.rv-bloom'), { autoAlpha: 0 });
       return;
     }
     const ctx = gsap.context(() => {
       const tl = gsap.timeline({ defaults: { ease: 'power3.out' } });
-      // The flame wall is still passing over from the ding; the order builds under its trailing edge.
+      // The bloom is still cooling off from the ding; the order builds up underneath it.
       tl.from('.rv-slot', { scaleX: 0, duration: 0.4, ease: 'expo.out' }, 0.2);
       // The printer feeds the paper out in jerky steps, then it settles.
       tl.from('.rv-receipt', { yPercent: -102, duration: 1.3, ease: 'steps(16)' }, '>-0.05');
@@ -189,17 +183,9 @@ export default function Reveal(p: {
 
       {stage === 'order' && w && !w.empty && <Order w={w} name={name} onJumpIn={p.onJumpIn} />}
 
-      <div className="rv-flames" aria-hidden="true">
-        <div className="rv-flames-base" />
-        {Array.from({ length: FLAMES }, (_, i) => (
-          <div key={i} className="rv-flame" style={{ left: `${(i / (FLAMES - 1)) * 112 - 18}%`, width: `${30 + ((i * 37) % 14)}%` }}>
-            <svg viewBox="0 0 24 32" preserveAspectRatio="none">
-              <path d={FLAME_OUTER} fill={i % 3 === 1 ? '#FF8A3D' : '#FF4D2E'} />
-              <path d={FLAME_INNER} fill={i % 2 ? '#FFD23F' : '#C6FF3D'} />
-            </svg>
-          </div>
-        ))}
-        {Array.from({ length: 34 }, (_, i) => (
+      <div className="rv-bloom" aria-hidden="true"><div className="rv-bloom-core" /></div>
+      <div className="rv-embers" aria-hidden="true">
+        {Array.from({ length: 30 }, (_, i) => (
           <span key={i} className="rv-ember" style={{ left: `${(i * 29) % 100}%`, background: i % 3 ? '#FFD23F' : '#FFF6D6' }} />
         ))}
       </div>
