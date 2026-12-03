@@ -38,6 +38,8 @@ npm run samples -- <solana-wallet-address>
 
 ## API
 
+Full response reference and missing-data guidance for the frontend: [docs/API.md](docs/API.md).
+
 ### `GET /api/health`
 `200 { "status": "ok", "db": "ok" }`, or `503` with `"db": "down"` if Postgres is unreachable.
 
@@ -49,6 +51,9 @@ npm run samples -- <solana-wallet-address>
 - `502` / `503 { error }`: CoinGecko failed or is rate limiting us.
 
 Field notes:
+- `dataUntil` (ISO time): trades from the last 24 hours are left out so CoinGecko's data has settled. Everything in the wrap covers 2026 trades up to this moment. Change `TRADE_DELAY_HOURS` in `src/services/wrapService.js` to adjust.
+- Everything covers 2026 only (UTC). `pnl`, `topCalls`, `worstToken`, `ladder`, `traderType` and `verdict` are computed from the 2026 trades (FIFO), not CoinGecko's all-time PnL. A token sold in 2026 but bought earlier uses CoinGecko's all-time average buy price as its cost; if that is unknown, the token is left out. `unrealizedUsd` values tokens still held from 2026 buys at today's price.
+- SOL, USDC and USDT are the assets traded *with*: counted in trade numbers and volume, never as a token in per-token stats.
 - `numbers.busiestMonth` is a short month name (`"Mar"`). `favouriteHourUtc` is 0–23 in UTC.
 - `worstToken.lossPct` and `lossUsd` are positive magnitudes. `worstToken` is null if no token lost money.
 - `paperHands.soldAt` is the average sell price in USD (unrounded, since memecoin prices are tiny).

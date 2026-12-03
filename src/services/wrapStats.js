@@ -55,10 +55,10 @@ export function normalizeTrade(raw) {
   };
 }
 
-// Normalized trades inside `year` (UTC), oldest first.
-export function prepareTrades(rawTrades, year) {
+// Normalized trades inside `year` (UTC) and before `untilMs` (if given), oldest first.
+export function prepareTrades(rawTrades, year, untilMs = Infinity) {
   const start = Date.UTC(year, 0, 1);
-  const end = Date.UTC(year + 1, 0, 1);
+  const end = Math.min(Date.UTC(year + 1, 0, 1), untilMs);
   return rawTrades
     .filter((t) => !(t?.attributes?.is_anomalous))
     .map(normalizeTrade)
@@ -104,12 +104,19 @@ export function computeNumbers(trades) {
 // ---------- FIFO matching ----------
 
 // Per token: match each sell against the oldest open buys. Sells of tokens bought before
-// the year (no open buy lot) are left unmatched.
-// Returns Map<token, { lots: [{ amount, holdDays, winner }], openLots: [{ amount, ts }], firstBuyAt }>
+// the year (no open buy lot) are left unmatched and tallied separately.
+// Returns Map<token, { lots: [{ amount, holdDays, winner }], openLots: [{ amount, ts, priceUsd }],
+//   firstBuyAt, realizedUsd, unmatchedAmount, unmatchedProceedsUsd,
+//   buyAmount, buyUsd, sellAmount, sellUsd, sellCount }>
 export function fifoMatch(trades) {
   const byToken = new Map();
   const entry = (token) => {
-    if (!byToken.has(token)) byToken.set(token, { queue: [], lots: [], firstBuyAt: null });
+    if (!byToken.has(token)) {
+      byToken.set(token, {
+        queue: [], lots: [], firstBuyAt: null, realizedUsd: 0, unmatchedAmount: 0, unmatchedProceedsUsd: 0,
+        buyAmount: 0, buyUsd: 0, sellAmount: 0, sellUsd: 0, sellCount: 0,
+      });
+    }
     return byToken.get(token);
   };
 
@@ -118,9 +125,14 @@ export function fifoMatch(trades) {
     const e = entry(t.token);
     if (t.kind === 'buy') {
       e.queue.push({ amount: t.amount, ts: t.ts, priceUsd: t.priceUsd });
+      e.buyAmount += t.amount;
+      e.buyUsd += t.amount * t.priceUsd;
       if (e.firstBuyAt === null) e.firstBuyAt = t.ts;
       continue;
     }
+    e.sellCount++;
+    e.sellAmount += t.amount;
+    e.sellUsd += t.amount * t.priceUsd;
     let remaining = t.amount;
     while (remaining > 1e-12 && e.queue.length) {
       const lot = e.queue[0];
@@ -130,21 +142,64 @@ export function fifoMatch(trades) {
         holdDays: (t.ts - lot.ts) / DAY_MS,
         winner: t.priceUsd > lot.priceUsd,
       });
+      e.realizedUsd += take * (t.priceUsd - lot.priceUsd);
       lot.amount -= take;
       remaining -= take;
       if (lot.amount <= 1e-12) e.queue.shift();
+    }
+    if (remaining > 1e-12) {
+      e.unmatchedAmount += remaining;
+      e.unmatchedProceedsUsd += remaining * t.priceUsd;
     }
   }
 
   const result = new Map();
   for (const [token, e] of byToken) {
-    result.set(token, {
-      lots: e.lots,
-      openLots: e.queue.map(({ amount, ts }) => ({ amount, ts })),
-      firstBuyAt: e.firstBuyAt,
-    });
+    const { queue, ...rest } = e;
+    result.set(token, { ...rest, openLots: queue.map(({ amount, ts, priceUsd }) => ({ amount, ts, priceUsd })) });
   }
   return result;
+}
+
+// Tokens the wallet still holds from buys made in the year (needed for unrealized PnL).
+export function openPositionTokens(fifo) {
+  return [...fifo].filter(([, e]) => e.openLots.length).map(([token]) => token);
+}
+
+// Per-token stats for the year only, in the same shape as CoinGecko's token_stats, built from
+// the year's trades. Realized PnL is FIFO against the year's buys. A sell with no buy in the year
+// behind it (bought earlier) uses CoinGecko's all-time average buy price as its cost, if known,
+// and is otherwise left out. Unrealized PnL values the still-open lots at the current price.
+export function computeYearTokenStats(fifo, cgTokenStats, currentPrices) {
+  const cg = new Map(cgTokenStats.map((s) => [s.address, s]));
+  const stats = [];
+  for (const [address, e] of fifo) {
+    const fallbackBuy = num(cg.get(address)?.average_buy_price_usd);
+    let realized = e.realizedUsd;
+    let costUsd = e.buyUsd;
+    let costAmount = e.buyAmount;
+    if (e.unmatchedAmount > 0 && fallbackBuy > 0) {
+      realized += e.unmatchedProceedsUsd - e.unmatchedAmount * fallbackBuy;
+      costUsd += e.unmatchedAmount * fallbackBuy;
+      costAmount += e.unmatchedAmount;
+    }
+    if (!(costAmount > 0)) continue; // only sold, bought before the year, cost unknown: PnL unknowable
+    const current = currentPrices[address];
+    const unrealized = current > 0
+      ? e.openLots.reduce((s, l) => s + l.amount * (current - l.priceUsd), 0)
+      : 0;
+    stats.push({
+      address,
+      symbol: cg.get(address)?.symbol ?? null,
+      realized_pnl_usd: realized,
+      unrealized_pnl_usd: unrealized,
+      total_buy_usd: costUsd,
+      total_sell_count: e.sellCount,
+      average_buy_price_usd: costAmount > 0 ? costUsd / costAmount : null,
+      average_sell_price_usd: e.sellAmount > 0 ? e.sellUsd / e.sellAmount : null,
+    });
+  }
+  return stats;
 }
 
 // Days a token was held: amount-weighted average of its closed lots; if none were closed,
@@ -168,12 +223,17 @@ export function computeHoldScore(fifo) {
   }
   const avgWinner = avg(winners);
   const avgLoser = avg(losers);
-  let score = 50;
-  if (avgWinner !== null && avgLoser !== null && avgWinner + avgLoser > 0) {
-    score = Math.round((100 * avgWinner) / (avgWinner + avgLoser));
-  }
+  // The score compares winners with losers, so it needs both. Otherwise score is null and
+  // status says why: "no_sells" (no sell matched a 2026 buy), "only_winners" or "only_losers".
+  let score = null;
+  let status = 'ok';
+  if (avgWinner === null && avgLoser === null) status = 'no_sells';
+  else if (avgLoser === null) status = 'only_winners';
+  else if (avgWinner === null) status = 'only_losers';
+  else score = avgWinner + avgLoser > 0 ? Math.round((100 * avgWinner) / (avgWinner + avgLoser)) : 50;
   return {
     score,
+    status,
     avgWinnerHoldDays: round(avgWinner, 1),
     avgLoserHoldDays: round(avgLoser, 1),
   };
@@ -188,9 +248,16 @@ export function averageHoldDays(fifo) {
 
 // ---------- PnL based stats ----------
 
-export function computePnl(pnl) {
-  const realizedUsd = round(num(pnl.totalRealizedPnlUsd));
-  const unrealizedUsd = round(num(pnl.totalUnrealizedPnlUsd));
+// Totals over the year's per-token stats (output of computeYearTokenStats).
+export function computePnl(yearTokenStats) {
+  let realized = 0;
+  let unrealized = 0;
+  for (const s of yearTokenStats) {
+    realized += num(s.realized_pnl_usd);
+    unrealized += num(s.unrealized_pnl_usd);
+  }
+  const realizedUsd = round(realized);
+  const unrealizedUsd = round(unrealized);
   return { realizedUsd, unrealizedUsd, totalUsd: round(realizedUsd + unrealizedUsd) };
 }
 
@@ -222,6 +289,32 @@ export function computeTopCalls(tokenStats, fifo, nowMs, limit = 5) {
       profitUsd: round(num(s.realized_pnl_usd)),
       daysHeld: tokenDaysHeld(fifo.get(s.address), nowMs),
     }));
+}
+
+// The token with the most 2026 trading volume (any outcome), or null. A fallback for when
+// topCalls is empty. pnlUsd is realized + unrealized, or null if its cost basis is unknown.
+export function computeMostTraded(trades, tokenStats, symbolsByAddress) {
+  const byToken = new Map();
+  for (const t of trades) {
+    if (!t.token || QUOTE_MINTS.has(t.token)) continue;
+    const e = byToken.get(t.token) ?? { volumeUsd: 0, tradeCount: 0 };
+    e.volumeUsd += t.volumeUsd;
+    e.tradeCount++;
+    byToken.set(t.token, e);
+  }
+  let best = null;
+  for (const [address, e] of byToken) {
+    if (!best || e.volumeUsd > best.volumeUsd) best = { address, ...e };
+  }
+  if (!best) return null;
+  const stats = tokenStats.find((s) => s.address === best.address);
+  return {
+    symbol: symbolsByAddress.get(best.address) ?? null,
+    address: best.address,
+    volumeUsd: round(best.volumeUsd),
+    tradeCount: best.tradeCount,
+    pnlUsd: stats ? round(num(stats.realized_pnl_usd) + num(stats.unrealized_pnl_usd)) : null,
+  };
 }
 
 // The token with the lowest realized PnL. null if no token lost money.
@@ -295,7 +388,7 @@ export function computePaperHands(sold, currentPrices, symbolsByAddress) {
 // ---------- trader type and verdict ----------
 
 export function computeTraderType({ holdScore, avgHoldDays, tradeCount, realizedUsd, winRate, worstToken }) {
-  if (holdScore.score < 35) return 'Exit Liquidity Enjoyer';
+  if (holdScore.score !== null && holdScore.score < 35) return 'Exit Liquidity Enjoyer';
   if (avgHoldDays !== null && avgHoldDays < 1 && tradeCount > 500) return 'Degen Speedrunner';
   if (realizedUsd > 0 && winRate > 0.5) return 'Certified Chef';
   if (worstToken?.daysHeld > 30) return 'Bag Holder Supreme';
@@ -306,17 +399,20 @@ export const computeVerdict = (totalUsd) => (totalUsd > 0 ? 'COOK' : 'COPE');
 
 // ---------- assembly ----------
 
-export function emptyWrap({ wallet, year, now }) {
+// `dataUntil`: trades at or after this time (ms) are not included. Defaults to `now`.
+export function emptyWrap({ wallet, year, now, dataUntil = now }) {
   return {
     wallet,
     year,
     generatedAt: new Date(now).toISOString(),
+    dataUntil: new Date(dataUntil).toISOString(),
     empty: true,
     attribution: ATTRIBUTION,
     numbers: null,
     pnl: null,
     ladder: null,
     topCalls: [],
+    mostTraded: null,
     worstToken: null,
     holdScore: null,
     paperHands: null,
@@ -326,15 +422,20 @@ export function emptyWrap({ wallet, year, now }) {
 }
 
 // `trades`: output of prepareTrades. `pnl`: output of fetchWalletPnl. `currentPrices`: { address: usd }.
-export function buildWrap({ wallet, year, pnl, trades, sold, currentPrices, now }) {
-  if (!trades.length) return emptyWrap({ wallet, year, now });
+export function buildWrap({ wallet, year, pnl, trades, sold, currentPrices, now, dataUntil = now }) {
+  if (!trades.length) return emptyWrap({ wallet, year, now, dataUntil });
 
-  const tokenStats = (pnl.tokenStats ?? []).filter((s) => !s.network || s.network === 'solana');
-  const symbolsByAddress = new Map(tokenStats.map((s) => [s.address, s.symbol]));
+  // CoinGecko's token_stats are all-time: used only for symbols and as a fallback cost basis.
+  // Quote assets (SOL, USDC, USDT) are what the wallet trades with: kept out of per-token stats.
+  const cgTokenStats = (pnl.tokenStats ?? []).filter(
+    (s) => (!s.network || s.network === 'solana') && !QUOTE_MINTS.has(s.address),
+  );
+  const symbolsByAddress = new Map(cgTokenStats.map((s) => [s.address, s.symbol]));
 
   const numbers = computeNumbers(trades);
-  const pnlTotals = computePnl(pnl);
   const fifo = fifoMatch(trades);
+  const tokenStats = computeYearTokenStats(fifo, cgTokenStats, currentPrices);
+  const pnlTotals = computePnl(tokenStats);
   const holdScore = computeHoldScore(fifo);
   const worstToken = computeWorstToken(tokenStats, fifo, now);
   const traderType = computeTraderType({
@@ -350,12 +451,14 @@ export function buildWrap({ wallet, year, pnl, trades, sold, currentPrices, now 
     wallet,
     year,
     generatedAt: new Date(now).toISOString(),
+    dataUntil: new Date(dataUntil).toISOString(),
     empty: false,
     attribution: ATTRIBUTION,
     numbers,
     pnl: pnlTotals,
     ladder: computeLadder(pnlTotals.realizedUsd),
     topCalls: computeTopCalls(tokenStats, fifo, now),
+    mostTraded: computeMostTraded(trades, tokenStats, symbolsByAddress),
     worstToken,
     holdScore,
     paperHands: computePaperHands(sold, currentPrices, symbolsByAddress),
