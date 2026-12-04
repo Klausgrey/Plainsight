@@ -496,11 +496,11 @@ export function PaperHandsScreen({ w }: { w: FullWrap }) {
                 x={steps[i].label === 'SOLD' ? pt.x + 10 : pt.x}
                 y={steps[i].label === 'SOLD' ? pt.y + 24 : pt.y - 14}
                 textAnchor={steps[i].label === 'SOLD' ? 'start' : 'middle'}
-                fill={steps[i].color} fontFamily="JetBrains Mono, monospace" fontWeight="800" fontSize="13">{price(steps[i].price)}</text>
+                fill={steps[i].color} fontFamily="Geist Mono, monospace" fontWeight="800" fontSize="13">{price(steps[i].price)}</text>
             </g>
           ))}
           {pts.map((pt, i) => (
-            <text key={`l${i}`} x={pt.x} y="160" textAnchor="middle" fill="#B4B4BE" fontFamily="JetBrains Mono, monospace" fontWeight="700" fontSize="11" letterSpacing="1">{steps[i].label === 'SOLD' ? 'YOU SOLD' : steps[i].label === 'BOUGHT' ? 'YOU BOUGHT' : 'TODAY'}</text>
+            <text key={`l${i}`} x={pt.x} y="160" textAnchor="middle" fill="#B4B4BE" fontFamily="Geist Mono, monospace" fontWeight="700" fontSize="11" letterSpacing="1">{steps[i].label === 'SOLD' ? 'YOU SOLD' : steps[i].label === 'BOUGHT' ? 'YOU BOUGHT' : 'TODAY'}</text>
           ))}
         </svg>
         <Stats

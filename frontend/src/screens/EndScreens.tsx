@@ -105,8 +105,6 @@ export function VerdictScreen({ w }: { w: FullWrap }) {
     }
   }
 
-  const monthMax = Math.max(1, ...n.monthly);
-
   // The hero: the best call is always a flex. No best call, then the sheer trade count.
   const hero = best
     ? { label: `BEST CALL · ${tokenName(best).toUpperCase()}`, value: Math.round(best.gainPct), prefix: '+', suffix: '%', logo: best }
@@ -134,7 +132,7 @@ export function VerdictScreen({ w }: { w: FullWrap }) {
       <div data-fx="flip" data-at="0.1" className="sc-flip">
       <div ref={cardRef} className={`sc ${cook ? 'sc-cook' : 'sc-cope'}`} aria-label={`Share card: ${w.verdict}, ${w.traderType}`}>
         <div className="sc-top">
-          <span>COOK OR COPE · {w.year}</span>
+          <span>COOK OR COPE ’{String(w.year).slice(2)}</span>
           <span>{shortAddress(w.wallet)}</span>
         </div>
 
@@ -148,22 +146,14 @@ export function VerdictScreen({ w }: { w: FullWrap }) {
           <p data-fx="up" data-at=">-0.3" className="sc-tag">{TAGLINES[w.traderType]}</p>
         </div>
 
-        <div className="sc-mid">
-          <div className="sc-row">
-            <span className="sc-mini-label">MY YEAR, MONTH BY MONTH{n.longestStreak && n.longestStreak.days > 1 ? ` · ${n.longestStreak.days}-DAY STREAK` : ''}</span>
-            <div data-fx="growykids" data-at=">-0.2" className="sc-months">
-              {n.monthly.map((m, i) => (
-                <div key={i} style={{ height: m > 0 ? `${18 + 82 * Math.sqrt(m / monthMax)}%` : '6%', opacity: m === monthMax ? 1 : m > 0 ? 0.55 : 0.2 }} />
-              ))}
-            </div>
-          </div>
-        </div>
-
         <div className="sc-panel">
           <div data-fx="up" data-at=">-0.1" className="sc-hero">
-            <span className="sc-label">{hero.label}</span>
+            <div className="sc-hero-top">
+              <span className="sc-label">{hero.label}</span>
+              {earned[0] && <span data-fx="pop" data-at=">0.6" className="sc-badge" title={earned[0].detail}>{earned[0].label}</span>}
+            </div>
             <span className="sc-hero-row display">
-              {hero.logo && <TokenLogo address={hero.logo.address} symbol={hero.logo.symbol} size={40} ring="#0B0B0F" />}
+              {hero.logo && <TokenLogo address={hero.logo.address} symbol={hero.logo.symbol} size={44} ring="#0B0B0F" />}
               <span className="sc-hero-num">
                 {hero.prefix}<span data-fx="count" data-to={hero.value} data-dur="1.3" data-at="<">{fmtInt(hero.value)}</span>{hero.suffix}
               </span>
@@ -177,16 +167,6 @@ export function VerdictScreen({ w }: { w: FullWrap }) {
               </div>
             ))}
           </div>
-          {earned.length > 0 && (
-            <div data-fx="popkids" data-at=">-0.1" className="sc-badges">
-              {earned.map((b) => (
-                <span key={b.id} className="sc-badge" title={b.detail}>
-                  <b>{b.label}</b>
-                  <small>{b.detail}</small>
-                </span>
-              ))}
-            </div>
-          )}
         </div>
 
         <div className="sc-foot">

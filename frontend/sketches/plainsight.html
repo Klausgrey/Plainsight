@@ -1,0 +1,438 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Plainsight sketch</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=Bagel+Fat+One&family=Gabarito:wght@400..800&family=Atkinson+Hyperlegible:wght@400;700&family=Lexend:wght@400..700&display=swap" rel="stylesheet" />
+<link href="https://fonts.cdnfonts.com/css/opendyslexic" rel="stylesheet" />
+<style>
+  :root {
+    --read: 'Gabarito', system-ui, sans-serif;
+    --head: 'Bagel Fat One', system-ui, sans-serif;
+    --size: 18px;
+    --lh: 1.6;
+    --gap: 1;
+    --bg: #FBF6EC; --card: #FFFFFF; --ink: #1B1B1F; --soft: #5A5A63; --line: #E7E0D0;
+    --lime: #C6FF3D; --up: #1F8A5B; --down: #C8381E; --accent: #2F5BFF;
+  }
+  [data-bg="dark"] { --bg: #111114; --card: #1C1C21; --ink: #F4F4F0; --soft: #B4B4BE; --line: #2E2E36; --up: #3DDC97; --down: #FF7A5C; --accent: #7C9BFF; }
+  [data-bg="contrast"] { --bg: #000; --card: #000; --ink: #FFF; --soft: #FFF; --line: #FFF; --up: #5CFFB0; --down: #FF8A70; --accent: #FFE14D; }
+  [data-headfont="read"] { --head: var(--read); }
+
+  * { box-sizing: border-box; }
+  html { font-size: var(--size); }
+  body { margin: 0; background: #2A2A30; font-family: var(--read); color: var(--ink); line-height: var(--lh); }
+  .sketch-note { color: #E8E8EC; max-width: 1180px; margin: 32px auto 12px; padding: 0 20px; font-size: 16px; }
+  .sketch-note b { color: #C6FF3D; }
+  .frame { max-width: 1180px; margin: 0 auto 48px; background: var(--bg); border-radius: 18px; overflow: hidden; }
+  .frame-label { display: inline-block; margin: 0 0 10px; padding: 4px 12px; border-radius: 999px; background: #C6FF3D; color: #1B1B1F; font-size: 15px; font-weight: 700; }
+  .wrap { padding: calc(28px * var(--gap)) 40px calc(40px * var(--gap)); }
+
+  .top { display: flex; align-items: center; gap: 24px; padding: 18px 40px; border-bottom: 1px solid var(--line); }
+  .logo { font-family: var(--head); font-size: 1.4rem; display: flex; align-items: center; gap: 10px; }
+  .logo i { width: 26px; height: 26px; border-radius: 50%; background: var(--lime); border: 3px solid var(--ink); display: inline-block; }
+  .nav { display: flex; gap: 6px; flex: 1; }
+  .nav a { padding: 8px 14px; border-radius: 999px; color: var(--soft); text-decoration: none; font-weight: 600; font-size: 0.9rem; }
+  .nav a.on { background: var(--ink); color: var(--bg); }
+  .find { width: 220px; height: 44px; border-radius: 12px; border: 1.5px solid var(--line); background: var(--card); color: var(--soft); padding: 0 14px; display: flex; align-items: center; font-size: 0.85rem; }
+  .aa { height: 44px; padding: 0 16px; border-radius: 12px; border: 2px solid var(--ink); background: var(--card); color: var(--ink); font: 700 1rem var(--read); cursor: pointer; }
+
+  h1, h2, h3 { margin: 0; font-weight: 400; }
+  .head { font-family: var(--head); }
+  p { margin: 0; max-width: 60ch; }
+  .soft { color: var(--soft); }
+
+  /* landing */
+  .land { display: grid; grid-template-columns: 1.1fr .9fr; gap: 40px; align-items: center; padding: 64px 56px 72px; }
+  .land h1 { font-size: clamp(2.6rem, 6vw, 4rem); line-height: 1.12; }
+  .land h1 span { background: var(--lime); padding: 0 .14em; border-radius: 10px; color: #1B1B1F; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+  .land p { font-size: 1.15rem; margin-top: calc(18px * var(--gap)); }
+  .cta { display: flex; flex-direction: column; gap: 14px; margin-top: calc(32px * var(--gap)); align-items: flex-start; }
+  .btn-big { height: 64px; padding: 0 30px; border-radius: 999px; border: none; background: #1B1B1F; color: var(--lime); font: 700 1.15rem var(--read); display: inline-flex; align-items: center; gap: 12px; box-shadow: 0 0 0 6px rgba(198,255,61,.45); cursor: pointer; }
+  .btn-line { height: 56px; padding: 0 26px; border-radius: 999px; border: 2px solid var(--ink); background: transparent; color: var(--ink); font: 700 1.05rem var(--read); cursor: pointer; }
+  .no-wallet { font-size: 0.9rem; }
+  .peek { background: #FF4D2E; border-radius: 22px; padding: 26px; color: #1B1B1F; rotate: 3deg; }
+  .peek .head { font-size: 5rem; line-height: .9; }
+  .peek .pill { display: inline-block; background: #1B1B1F; color: #FF8A6B; border-radius: 999px; padding: 4px 12px; font-size: .8rem; font-weight: 700; margin-top: 10px; }
+  .peek .who { font-family: var(--head); font-size: 1.5rem; margin-top: 18px; }
+  .peek .panel { background: #1B1B1F; color: #fff; border-radius: 16px; padding: 16px; margin-top: 16px; }
+  .peek .panel b { font-family: var(--head); font-weight: 400; color: var(--lime); font-size: 2.6rem; }
+
+  /* overview */
+  .today { display: flex; justify-content: space-between; align-items: flex-end; gap: 24px; margin-bottom: calc(28px * var(--gap)); }
+  .today h1 { font-size: 2.6rem; line-height: 1.1; }
+  .today p { font-size: 1.1rem; margin-top: 10px; }
+  .fresh { display: flex; align-items: center; gap: 10px; white-space: nowrap; font-size: .9rem; }
+  .fresh button { height: 40px; padding: 0 14px; border-radius: 10px; border: 1.5px solid var(--line); background: var(--card); color: var(--ink); font: 600 .9rem var(--read); cursor: pointer; }
+  .grid { display: grid; grid-template-columns: 1.3fr 1fr 1fr; gap: calc(20px * var(--gap)); }
+  .card { background: var(--card); border: 1.5px solid var(--line); border-radius: 18px; padding: calc(22px * var(--gap)) 24px; display: flex; flex-direction: column; gap: calc(14px * var(--gap)); }
+  .card h2 { font-size: 1.25rem; font-weight: 700; }
+  .card .head { font-size: 2.2rem; line-height: 1; }
+  .row { display: flex; align-items: center; gap: 14px; padding: calc(10px * var(--gap)) 0; border-top: 1px solid var(--line); }
+  .row:first-of-type { border-top: none; }
+  .coin { width: 40px; height: 40px; border-radius: 50%; flex: none; display: grid; place-items: center; font-weight: 800; color: #1B1B1F; }
+  .row .name { font-weight: 700; }
+  .row .why { font-size: .85rem; }
+  .row .move { margin-left: auto; font-weight: 800; white-space: nowrap; }
+  .up { color: var(--up); } .down { color: var(--down); }
+  .what { border: none; background: none; padding: 0; color: var(--accent); font: 600 .9rem var(--read); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; text-align: left; }
+  .explain { background: var(--bg); border-radius: 12px; padding: 12px 14px; font-size: .9rem; }
+  .more { align-self: flex-start; height: 44px; padding: 0 18px; border-radius: 999px; border: 1.5px solid var(--ink); background: transparent; color: var(--ink); font: 700 .9rem var(--read); }
+  .kinds { grid-column: 1 / 3; }
+  .ov { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: calc(20px * var(--gap)); }
+  .s4 { grid-column: span 4; } .s5 { grid-column: span 5; } .s6 { grid-column: span 6; } .s7 { grid-column: span 7; } .s12 { grid-column: span 12; }
+  .card-top { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+  .pulse { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: calc(20px * var(--gap)); }
+  .tile { background: var(--card); border: 1.5px solid var(--line); border-radius: 18px; padding: 18px 20px; display: flex; flex-direction: column; gap: 4px; }
+  .tile .lbl { font-weight: 700; font-size: .9rem; color: var(--soft); }
+  .tile .val { font-family: var(--head); font-size: 1.9rem; line-height: 1.1; }
+  .tile .word { font-size: .9rem; font-weight: 600; }
+  .tile svg { margin-top: 6px; }
+  .bs { display: flex; height: 10px; width: 120px; border-radius: 5px; overflow: hidden; flex: none; }
+  .bs i { background: var(--up); } .bs b { background: var(--down); flex: 1; }
+  .bs-word { font-size: .8rem; color: var(--soft); width: 120px; }
+  .searched { margin: 0; padding: 0; list-style: none; counter-reset: n; }
+  .searched li { counter-increment: n; display: flex; align-items: center; gap: 12px; padding: calc(9px * var(--gap)) 0; border-top: 1px solid var(--line); }
+  .searched li:first-child { border-top: none; }
+  .searched li::before { content: counter(n); width: 26px; font-weight: 800; color: var(--soft); }
+  .tag { margin-left: auto; font-size: .8rem; font-weight: 700; padding: 3px 10px; border-radius: 999px; background: var(--bg); color: var(--soft); }
+  .big-row { display: grid; grid-template-columns: 40px minmax(140px, 1.4fr) 1fr 1fr 130px 1fr; align-items: center; gap: 16px; padding: calc(12px * var(--gap)) 0; border-top: 1px solid var(--line); }
+  .big-row.hdr { border-top: none; font-size: .85rem; font-weight: 700; color: var(--soft); padding-top: 0; }
+  .who { display: flex; align-items: center; gap: 12px; font-weight: 700; }
+  .who small { display: block; font-weight: 500; color: var(--soft); font-size: .8rem; }
+  .feed { display: flex; gap: 12px; align-items: center; padding: calc(10px * var(--gap)) 0; border-top: 1px solid var(--line); }
+  .feed:first-child { border-top: none; }
+  .feed .ago { margin-left: auto; font-size: .85rem; color: var(--soft); white-space: nowrap; }
+  .dot { width: 12px; height: 12px; border-radius: 50%; flex: none; }
+  .explain { margin-top: -4px; }
+  .bar { display: grid; grid-template-columns: 150px 1fr 90px; gap: 14px; align-items: center; }
+  .bar div { height: 14px; border-radius: 7px; background: var(--line); overflow: hidden; }
+  .bar div i { display: block; height: 100%; background: var(--ink); border-radius: 7px; }
+  .bar span:last-child { font-size: .9rem; text-align: right; }
+  .wrapped { background: #FF4D2E; border-color: #FF4D2E; color: #1B1B1F; flex-direction: row !important; align-items: center; justify-content: space-between; }
+  .wrapped .head { font-size: 2rem; }
+  .wrapped button { align-self: flex-start; height: 52px; padding: 0 22px; border-radius: 999px; border: none; background: #1B1B1F; color: var(--lime); font: 700 1rem var(--read); }
+
+  /* settings drawer */
+  .drawer-wrap { display: flex; justify-content: flex-end; padding: 32px 40px; background: rgba(0,0,0,.35); }
+  .drawer { width: 440px; background: var(--card); border-radius: 20px; padding: 26px; display: flex; flex-direction: column; gap: calc(22px * var(--gap)); }
+  .drawer h2 { font-size: 1.5rem; font-weight: 700; display: flex; justify-content: space-between; }
+  .group { display: flex; flex-direction: column; gap: 10px; }
+  .group > b { font-size: 1rem; }
+  .opts { display: flex; flex-wrap: wrap; gap: 8px; }
+  .opt { min-height: 48px; padding: 6px 16px; border-radius: 12px; border: 2px solid var(--line); background: var(--bg); color: var(--ink); font: 600 1rem var(--read); cursor: pointer; }
+  .opt[aria-pressed="true"] { border-color: var(--ink); background: var(--ink); color: var(--bg); }
+  .fontopt { display: flex; flex-direction: column; align-items: flex-start; text-align: left; width: calc(50% - 4px); }
+  .fontopt small { font-size: .8rem; opacity: .75; font-family: var(--read); }
+  .saved { font-size: .85rem; }
+  /* Laptops and small desktops: three-up cards become two-up. */
+  @media (max-width: 1100px) {
+    .land h1 { font-size: 3.2rem; }
+    .s4 { grid-column: span 6; }
+    .s5, .s7 { grid-column: span 12; }
+    .pulse { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .big-row { grid-template-columns: 32px minmax(120px, 1.4fr) 1fr 1fr 120px; }
+    .big-row > :nth-child(6) { display: none; }
+  }
+  /* Tablets: one column, nav wraps under the logo. */
+  @media (max-width: 900px) {
+    .land { grid-template-columns: 1fr; padding: 40px 28px; }
+    .peek { max-width: 360px; }
+    .top { flex-wrap: wrap; padding: 14px 24px; gap: 12px; }
+    .nav { order: 3; flex-basis: 100%; overflow-x: auto; }
+    .nav a { white-space: nowrap; }
+    .find { flex: 1; width: auto; }
+    .wrap { padding-left: 24px; padding-right: 24px; }
+    .today { flex-direction: column; align-items: flex-start; }
+    .ov > * { grid-column: 1 / -1 !important; }
+    .big-row { grid-template-columns: 28px minmax(0, 1.4fr) 1fr 1fr; }
+    .big-row > :nth-child(5), .big-row > :nth-child(6) { display: none; }
+    .wrapped { flex-direction: column !important; align-items: flex-start !important; }
+    .drawer-wrap { padding: 20px; }
+    .drawer { width: 100%; }
+  }
+  /* Phones. */
+  @media (max-width: 560px) {
+    .sketch-note { padding: 0 14px; }
+    .frame { border-radius: 14px; margin-bottom: 32px; }
+    .land { padding: 32px 20px; }
+    .land h1 { font-size: 2.4rem; }
+    .btn-big, .btn-line { width: 100%; justify-content: center; }
+    .cta { align-items: stretch; }
+    .peek { rotate: 0deg; }
+    .peek .head { font-size: 3.6rem; }
+    .top { padding: 12px 16px; }
+    .wrap { padding-left: 16px; padding-right: 16px; }
+    .today h1 { font-size: 2rem; }
+    .card { padding-left: 18px; padding-right: 18px; }
+    .tile .val { font-size: 1.5rem; }
+    .tile svg { width: 100%; }
+    .row { flex-wrap: wrap; }
+    .row > div[style*="margin-left:auto"] { display: none; }
+    .big-row { grid-template-columns: minmax(0, 1.4fr) 1fr; }
+    .big-row > :nth-child(1), .big-row > :nth-child(3) { display: none; }
+    .bar { grid-template-columns: 96px 1fr 70px; gap: 10px; }
+    .feed { flex-wrap: wrap; }
+    .feed .ago { margin-left: 24px; }
+    .card-top { flex-direction: column; gap: 4px; }
+    .fontopt { width: 100%; }
+    .drawer-wrap { padding: 12px; }
+    .drawer { padding: 20px; }
+  }
+</style>
+</head>
+<body>
+
+<p class="sketch-note"><b>Plainsight sketch, not the real app.</b> Sample numbers only. Try the <b>Aa</b> button or the settings panel at the bottom: font, size, spacing and background change the whole page.</p>
+
+<!-- 1. Landing -->
+<div class="sketch-note"><span class="frame-label">1. Landing page</span></div>
+<section class="frame">
+  <div class="top">
+    <div class="logo"><i></i>Plainsight</div>
+    <nav class="nav"></nav>
+    <button class="aa" onclick="document.getElementById('settings').scrollIntoView({behavior:'smooth'})">Aa</button>
+  </div>
+  <div class="land">
+    <div>
+      <h1 class="head">Meme coins, in <span>plain words.</span></h1>
+      <p class="soft">See what's moving on Solana today, without the jargon. Big text, short sentences, and nothing to sign.</p>
+      <div class="cta">
+        <button class="btn-big">See your 2026 Wrapped <span aria-hidden="true">→</span></button>
+        <button class="btn-line">Explore the market</button>
+        <p class="no-wallet soft">No wallet needed to look around.</p>
+      </div>
+    </div>
+    <div class="peek" aria-hidden="true">
+      <div class="head">COOK</div>
+      <span class="pill">1 in 40 wallets</span>
+      <div class="who">Certified Chef</div>
+      <div class="panel">Best call: WIF<br /><b>+214%</b></div>
+    </div>
+  </div>
+</section>
+
+<!-- 2. Overview -->
+<div class="sketch-note"><span class="frame-label">2. Overview (the dashboard home)</span></div>
+<section class="frame">
+  <div class="top">
+    <div class="logo"><i></i>Plainsight</div>
+    <nav class="nav">
+      <a class="on">Overview</a><a>New coins</a><a>Graduated</a><a>Movers</a><a>Your Wrapped</a>
+    </nav>
+    <div class="find">Find a coin</div>
+    <button class="aa" onclick="document.getElementById('settings').scrollIntoView({behavior:'smooth'})">Aa</button>
+  </div>
+  <div class="wrap">
+    <div class="today">
+      <div>
+        <h1 class="head">Busy day for meme coins.</h1>
+        <p class="soft">The meme coin market is up 5% today. About 14,000 new coins launched, most of them on pump.fun.</p>
+      </div>
+      <div class="fresh soft">Updated 2 minutes ago <button>Refresh</button></div>
+    </div>
+
+    <div class="ov">
+      <div class="pulse s12" id="pulse"></div>
+
+      <div class="card s7">
+        <div class="card-top"><h2>Making waves right now</h2><button class="what" data-explain="Coins with the most trading in the last few hours. The bar shows how many people bought compared with how many sold.">What's this?</button></div>
+        <div id="waves"></div>
+        <button class="more">Show more</button>
+      </div>
+
+      <div class="card s5">
+        <div class="card-top"><h2>Most searched on CoinGecko</h2><button class="what" data-explain="The coins people looked up most on CoinGecko in the last 24 hours. Searches show curiosity, not quality.">What's this?</button></div>
+        <ol class="searched" id="searched"></ol>
+      </div>
+
+      <div class="card s12">
+        <div class="card-top"><h2>Biggest Solana meme coins</h2><button class="what" data-explain="The meme coins worth the most in total. Market size means the coin's price times how many coins exist.">What's this?</button></div>
+        <div class="big" id="big"></div>
+      </div>
+
+      <div class="card s4">
+        <h2>Rising fastest today</h2>
+        <div id="rise"></div>
+      </div>
+      <div class="card s4">
+        <h2>Falling fastest today</h2>
+        <div id="fall"></div>
+      </div>
+      <div class="card s4">
+        <div class="card-top"><h2>Where new coins launch</h2><button class="what" data-explain="A launchpad is a site where anyone can make a new coin in a few clicks. This shows where today's new coins were made.">What's this?</button></div>
+        <p class="soft" style="font-size:.9rem">14,210 new coins today. About 10 a minute.</p>
+        <div id="pads"></div>
+      </div>
+
+      <div class="card s6">
+        <div class="card-top"><h2>Just graduated</h2><button class="what" data-explain="A new coin starts on pump.fun. Once enough people buy it, it moves to a real exchange. That move is called graduating.">What does graduated mean?</button></div>
+        <p class="soft" style="font-size:.9rem">38 coins graduated today. Most new coins never do.</p>
+        <div id="grads"></div>
+      </div>
+      <div class="card s6">
+        <div class="card-top"><h2>Big trades just now</h2><button class="what" data-explain="Single trades over $10,000 in the last hour. Big buyers can move a small coin's price a lot.">What's this?</button></div>
+        <div id="trades"></div>
+      </div>
+
+      <div class="card s6">
+        <div class="card-top"><h2>Which kinds of coins are busy</h2><button class="what" data-explain="Meme coins are grouped by theme. Busy means more money traded than usual today.">What's this?</button></div>
+        <div id="kinds"></div>
+      </div>
+      <div class="card s6">
+        <h2>Meme coin market, last 30 days</h2>
+        <p><b class="up">Up 18% this month.</b> <span class="soft">Biggest jump on 14 November.</span></p>
+        <div id="month"></div>
+      </div>
+
+      <div class="card wrapped s12">
+        <div><div class="head">How did your 2026 go?</div><p>Paste a wallet and get your year as a story. Takes about a minute.</p></div>
+        <button>See your Wrapped</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 3. Settings -->
+<div class="sketch-note" id="settings"><span class="frame-label">3. Display settings (opens from the Aa button)</span></div>
+<section class="frame">
+  <div class="drawer-wrap">
+    <div class="drawer" role="dialog" aria-label="Display settings">
+      <h2>Display settings <span aria-hidden="true">×</span></h2>
+
+      <div class="group">
+        <b>Font</b>
+        <div class="opts" data-set="font">
+          <button class="opt fontopt" aria-pressed="true" data-v="Gabarito" style="font-family:Gabarito">Plainsight<small>Our default</small></button>
+          <button class="opt fontopt" data-v="Atkinson Hyperlegible" style="font-family:'Atkinson Hyperlegible'">Atkinson<small>Made for low vision</small></button>
+          <button class="opt fontopt" data-v="Lexend" style="font-family:Lexend">Lexend<small>Wide and even</small></button>
+          <button class="opt fontopt" data-v="OpenDyslexic" style="font-family:OpenDyslexic">OpenDyslexic<small>Heavy bottoms</small></button>
+          <button class="opt fontopt" data-v="system-ui" style="font-family:system-ui">Your device<small>Your phone's font</small></button>
+        </div>
+      </div>
+
+      <div class="group">
+        <b>Text size</b>
+        <div class="opts" data-set="size">
+          <button class="opt" data-v="16px">Smaller</button>
+          <button class="opt" aria-pressed="true" data-v="18px">Normal</button>
+          <button class="opt" data-v="21px">Bigger</button>
+        </div>
+      </div>
+
+      <div class="group">
+        <b>Spacing</b>
+        <div class="opts" data-set="space">
+          <button class="opt" aria-pressed="true" data-v="normal">Normal</button>
+          <button class="opt" data-v="roomy">Roomy</button>
+        </div>
+      </div>
+
+      <div class="group">
+        <b>Background</b>
+        <div class="opts" data-set="bg">
+          <button class="opt" aria-pressed="true" data-v="cream">Soft cream</button>
+          <button class="opt" data-v="dark">Dark</button>
+          <button class="opt" data-v="contrast">High contrast</button>
+        </div>
+      </div>
+
+      <div class="group">
+        <b>Motion</b>
+        <div class="opts" data-set="motion">
+          <button class="opt" aria-pressed="true" data-v="on">On</button>
+          <button class="opt" data-v="calm">Calm</button>
+        </div>
+      </div>
+
+      <p class="saved soft">Saved on this device. Change it any time.</p>
+    </div>
+  </div>
+</section>
+
+<script>
+  const $ = (id) => document.getElementById(id);
+  const spark = (v, w = 120, h = 34, color = 'currentColor') => {
+    const mn = Math.min(...v), mx = Math.max(...v), d = mx - mn || 1;
+    const pts = v.map((y, i) => `${(i / (v.length - 1)) * w},${h - 3 - ((y - mn) / d) * (h - 6)}`).join(' ');
+    return `<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" aria-hidden="true"><polyline points="${pts}" fill="none" stroke="${color}" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+  };
+  const coin = (l, c) => `<span class="coin" style="background:${c}">${l}</span>`;
+  const UP = 'var(--up)', DOWN = 'var(--down)';
+
+  $('pulse').innerHTML = [
+    ['Solana price', '$182', 'Up 3% today', UP, [170,172,171,175,174,178,180,182]],
+    ['Meme coin market', '$14.2 billion', 'Up 5% today', UP, [12.9,13.1,13,13.4,13.6,13.5,14,14.2]],
+    ['Traded today', '$2.1 billion', 'Busier than yesterday', UP, [1.4,1.6,1.5,1.8,1.7,1.9,2,2.1]],
+    ['New coins today', '14,210', 'About 10 a minute', 'var(--soft)', [9,11,10,12,10,9,11,10]],
+  ].map(([l, v, w, c, d]) => `<div class="tile"><span class="lbl">${l}</span><span class="val">${v}</span><span class="word" style="color:${c}">${w}</span>${spark(d, 140, 30, c)}</div>`).join('');
+
+  $('waves').innerHTML = [
+    ['B','#FFD23F','BB84','Lots of new buyers',72,'Up 3x today',1],
+    ['M','#C6FF3D','MARS','Graduated this morning',64,'Up 80%',1],
+    ['W','#38D0FF','WIF','Old favourite, busy again',55,'Up 12%',1],
+    ['G','#FF8A6B','GNB','Launched 2 hours ago',38,'Down 40%',0],
+    ['P','#B9A6FF','POPCAT','Steady crowd',51,'Up 4%',1],
+  ].map(([l,c,n,why,buy,mv,up]) => `<div class="row">${coin(l,c)}<div style="min-width:0"><div class="name">${n}</div><div class="why soft">${why}</div></div>
+    <div style="margin-left:auto;display:flex;flex-direction:column;gap:4px"><span class="bs"><i style="width:${buy}%"></i><b></b></span><span class="bs-word">${buy >= 50 ? 'More buyers' : 'More sellers'}</span></div>
+    <span class="move ${up ? 'up' : 'down'}" style="margin-left:16px;min-width:96px;text-align:right">${mv}</span></div>`).join('');
+
+  $('searched').innerHTML = [['BONK','Solana'],['WIF','Solana'],['PENGU','Solana'],['TRUMP','Solana'],['FARTCOIN','Solana'],['PEPE','Other chain'],['POPCAT','Solana']]
+    .map(([n, t]) => `<li><b>${n}</b><span class="tag">${t}</span></li>`).join('');
+
+  $('big').innerHTML = `<div class="big-row hdr"><span>#</span><span>Coin</span><span>Price</span><span>Today</span><span>Last 7 days</span><span>Market size</span></div>` + [
+    ['B','#FFD23F','BONK','Bonk','$0.000021','Up 4%',1,[5,6,5,7,6,8,9],'$1.6 billion'],
+    ['W','#38D0FF','WIF','dogwifhat','$0.91','Up 12%',1,[6,5,6,7,8,8,10],'$910 million'],
+    ['P','#B9A6FF','PENGU','Pudgy Penguins','$0.012','Down 2%',0,[9,8,8,7,8,7,7],'$750 million'],
+    ['T','#FF8A6B','TRUMP','Official Trump','$6.40','Down 5%',0,[9,9,8,8,7,6,6],'$1.3 billion'],
+    ['F','#C6FF3D','FARTCOIN','Fartcoin','$0.48','Up 7%',1,[4,5,5,6,6,7,8],'$480 million'],
+    ['C','#FFD9A8','POPCAT','Popcat','$0.21','Up 4%',1,[6,6,7,6,7,7,8],'$205 million'],
+  ].map(([l,c,s,n,p,t,up,d,m],i) => `<div class="big-row"><span class="soft">${i+1}</span><span class="who">${coin(l,c)}<span>${s}<small>${n}</small></span></span><span>${p}</span><span class="${up?'up':'down'}" style="font-weight:800">${t}</span><span>${spark(d,120,30,up?UP:DOWN)}</span><span>${m}</span></div>`).join('');
+
+  const moverRows = (rows, cls) => rows.map(([l,c,n,mv,why]) => `<div class="row">${coin(l,c)}<div><div class="name">${n}</div><div class="why soft">${why}</div></div><span class="move ${cls}">${mv}</span></div>`).join('');
+  $('rise').innerHTML = moverRows([['B','#FFD23F','BB84','Up 3x','$100 → $300'],['M','#C6FF3D','MARS','Up 80%','$100 → $180'],['K','#B9A6FF','KITTY','Up 65%','$100 → $165'],['S','#38D0FF','SOLDOG','Up 41%','$100 → $141']], 'up');
+  $('fall').innerHTML = moverRows([['K','#FF8A6B','KLED','Down 60%','$100 → $40'],['G','#FFD9A8','GNB','Down 40%','$100 → $60'],['R','#B9A6FF','RUGME','Down 35%','$100 → $65'],['Z','#FFD23F','ZOOM','Down 22%','$100 → $78']], 'down');
+
+  $('pads').innerHTML = [['pump.fun',71],['LetsBonk',18],['Moonshot',6],['Others',5]]
+    .map(([n,p]) => `<div class="bar" style="grid-template-columns:100px 1fr 44px"><span>${n}</span><div><i style="width:${p}%"></i></div><span>${p}%</span></div>`).join('');
+
+  $('grads').innerHTML = [['M','#C6FF3D','MARS','12 min ago','Up 80% since'],['L','#FFD23F','LUNA2','40 min ago','Up 12% since'],['H','#38D0FF','HOPPY','1 hour ago','Down 18% since'],['Q','#FF8A6B','QUACK','2 hours ago','Up 5% since']]
+    .map(([l,c,n,t,m]) => `<div class="row">${coin(l,c)}<div><div class="name">${n}</div><div class="why soft">${t}</div></div><span class="move ${m.startsWith('Up')?'up':'down'}">${m}</span></div>`).join('');
+
+  $('trades').innerHTML = [['buy','Someone bought $42K of WIF','3 min ago'],['sell','Someone sold $28K of BONK','6 min ago'],['buy','Someone bought $19K of MARS','9 min ago'],['buy','Someone bought $15K of BB84','14 min ago'],['sell','Someone sold $12K of POPCAT','20 min ago']]
+    .map(([k,t,a]) => `<div class="feed"><span class="dot" style="background:${k==='buy'?UP:DOWN}"></span><span>${t}</span><span class="ago">${a}</span></div>`).join('');
+
+  $('kinds').innerHTML = [['Dog coins',82,'Very busy'],['Cat coins',55,'Busy'],['AI coins',38,'Steady'],['Political coins',12,'Quiet']]
+    .map(([n,w,t]) => `<div class="bar"><span>${n}</span><div><i style="width:${w}%"></i></div><span>${t}</span></div>`).join('');
+
+  const m = [11.9,12.1,12,12.3,12.2,12.6,12.4,12.8,13.4,14.6,14.1,13.9,13.7,13.9,14,13.6,13.8,14.1,13.9,14.2,14,13.8,14.1,14.3,14,14.2,14.4,14.1,14,14.2];
+  $('month').innerHTML = spark(m, 520, 130, UP).replace('<svg ', '<svg style="width:100%;height:auto" preserveAspectRatio="none" ');
+
+  document.querySelectorAll('[data-explain]').forEach((b) => b.addEventListener('click', () => {
+    const card = b.closest('.card'); let box = card.querySelector('.explain');
+    if (box) { box.remove(); return; }
+    box = document.createElement('p'); box.className = 'explain'; box.textContent = b.dataset.explain;
+    card.querySelector('.card-top').after(box);
+  }));
+</script>
+<script>
+  const root = document.documentElement;
+  const apply = {
+    font: (v) => { root.style.setProperty('--read', `'${v}', system-ui, sans-serif`); root.dataset.headfont = v === 'Gabarito' ? '' : 'read'; },
+    size: (v) => root.style.setProperty('--size', v),
+    space: (v) => { root.style.setProperty('--lh', v === 'roomy' ? '1.9' : '1.6'); root.style.setProperty('--gap', v === 'roomy' ? '1.4' : '1'); },
+    bg: (v) => { root.dataset.bg = v === 'cream' ? '' : v; },
+    motion: () => {},
+  };
+  document.querySelectorAll('[data-set]').forEach((group) => {
+    group.addEventListener('click', (e) => {
+      const b = e.target.closest('.opt'); if (!b) return;
+      group.querySelectorAll('.opt').forEach((o) => o.setAttribute('aria-pressed', String(o === b)));
+      apply[group.dataset.set](b.dataset.v);
+    });
+  });
+</script>
+</body>
+</html>

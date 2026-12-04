@@ -56,7 +56,7 @@ export default function TokenLogo({ address, symbol, size = 32, src, ring = '#0B
         display: 'inline-flex',
         alignItems: 'center',
         justifyContent: 'center',
-        fontFamily: "'Unbounded', sans-serif",
+        fontFamily: "'Bagel Fat One', sans-serif",
         fontWeight: 800,
         fontSize: Math.round(size * (letters.length > 1 ? 0.34 : 0.44)),
         lineHeight: 1,
