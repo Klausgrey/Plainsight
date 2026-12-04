@@ -45,6 +45,10 @@ export function normalizeTrade(raw) {
   const volumeUsd = num(a.volume_in_usd);
   let priceUsd = num(isBuy ? a.price_to_in_usd : a.price_from_in_usd);
   if (!priceUsd && amount > 0) priceUsd = volumeUsd / amount;
+  // SOL's dollar price at the moment of the trade, when SOL is one side of it. Network
+  // fees are paid in SOL, so this turns them into dollars at that day's price.
+  const solUsd =
+    a.from_token_address === SOL_MINT ? num(a.price_from_in_usd) : a.to_token_address === SOL_MINT ? num(a.price_to_in_usd) : 0;
   return {
     ts: Date.parse(a.block_timestamp),
     kind: isBuy ? 'buy' : 'sell',
@@ -52,8 +56,12 @@ export function normalizeTrade(raw) {
     amount,
     priceUsd,
     volumeUsd,
+    txHash: a.tx_hash ?? null,
+    solUsd: solUsd || null,
   };
 }
+
+export const SOL_MINT = 'So11111111111111111111111111111111111111112';
 
 // Normalized trades inside `year` (UTC) and before `untilMs` (if given), oldest first.
 export function prepareTrades(rawTrades, year, untilMs = Infinity) {

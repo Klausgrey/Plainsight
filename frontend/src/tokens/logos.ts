@@ -5,8 +5,9 @@
 // set of tokens, cached for the session. Every failure falls back to a lettered badge,
 // so a logo can never break a screen.
 //
-// If the backend later adds a `logo` URL per token, pass it to <TokenLogo src=...> and
-// it wins over this lookup.
+// The backend now sends `logos` (from CoinGecko Pro's tokens/multi) with each wrap; those
+// are seeded into the cache by seedLogos, so this public lookup only runs for tokens the
+// backend had no logo for (older cached wraps, say).
 import { useEffect, useState } from 'react';
 
 const ENDPOINT = 'https://api.geckoterminal.com/api/v2/networks/solana/tokens/multi/';
@@ -57,6 +58,14 @@ async function loadBatch(addresses: string[]) {
   } catch {
     // Network or rate limit: remember nothing, so a later screen can try again.
   }
+}
+
+/** Logos the backend already found: no network call needed for these. */
+export function seedLogos(logos: Record<string, string>) {
+  for (const [addr, url] of Object.entries(logos)) {
+    if (typeof url === 'string' && url.startsWith('https://')) cache.set(addr, url);
+  }
+  writeStorage();
 }
 
 export function prefetchLogos(addresses: (string | null | undefined)[]) {

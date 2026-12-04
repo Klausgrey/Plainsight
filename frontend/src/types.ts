@@ -57,6 +57,29 @@ export interface PaperHands {
   leftOnTableUsd: number;
 }
 
+/** Network fees, read from the Solana blockchain for a sample of the wallet's transactions. */
+export interface Fees {
+  transactions: number;
+  sampled: number;
+  estimated: boolean;
+  totalSol: number;
+  totalUsd: number | null;
+  avgFeeSol: number;
+}
+
+/** Solana's coin of the year: the 2026 meme coin with the biggest first-day-to-peak rise. */
+export interface CoinOfYear {
+  name: string;
+  symbol: string | null;
+  image: string | null;
+  address: string | null;
+  launchedAt: string;
+  peakAt: string | null;
+  peakMultiple: number;
+  nowMultiple: number;
+  yourTrades: number | null; // null when we could not tell
+}
+
 export interface Wrap {
   wallet: string;
   year: number;
@@ -75,6 +98,8 @@ export interface Wrap {
   paperHands: PaperHands | null;
   traderType: TraderType | null;
   verdict: Verdict | null;
+  fees: Fees | null;
+  coinOfYear: CoinOfYear | null;
 }
 
 /** A wrap with every section present (empty: false). */

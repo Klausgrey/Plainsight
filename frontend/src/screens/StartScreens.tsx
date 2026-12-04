@@ -1,4 +1,5 @@
-import { useId, type FormEvent } from 'react';
+import { useId, useState, type FormEvent } from 'react';
+import { connectPhantom } from '../lib/phantom';
 import type { Wrap } from '../types';
 import { fmtInt } from '../lib/format';
 import type { ServerHealth } from '../lib/api';
@@ -7,6 +8,8 @@ export function Intro(p: {
   value: string;
   onChange: (v: string) => void;
   onSubmit: () => void;
+  /** A wallet address picked from Phantom: start the wrap straight away. */
+  onConnect: (address: string) => void;
   error: string | null;
   busy: boolean;
   health: ServerHealth | 'checking';
@@ -15,6 +18,18 @@ export function Intro(p: {
   const submit = (e: FormEvent) => {
     e.preventDefault();
     p.onSubmit();
+  };
+  const [phantomNote, setPhantomNote] = useState<string | null>(null);
+  const [connecting, setConnecting] = useState(false);
+  const connect = async () => {
+    setPhantomNote(null);
+    setConnecting(true);
+    const r = await connectPhantom();
+    setConnecting(false);
+    if (r.ok) p.onConnect(r.address);
+    else if (r.reason === 'rejected') setPhantomNote('No problem. Paste the address instead.');
+    else if (r.reason === 'redirected') setPhantomNote("Phantom isn't installed here. Install it, or paste the address.");
+    else setPhantomNote("Phantom didn't answer. Paste the address instead.");
   };
   return (
     <form onSubmit={submit} noValidate style={{ display: 'contents' }}>
@@ -33,7 +48,7 @@ export function Intro(p: {
         <span data-fx="slam" style={{ fontSize: 84, color: '#FF4D2E', display: 'inline-block', alignSelf: 'flex-start' }}>COPE</span>
       </div>
       <p data-fx="up" className="body" style={{ color: '#D6D6DC' }}>
-        Paste a Solana wallet. We read every trade you made in 2026, price it with CoinGecko, and tell you the truth.
+        Paste a Solana wallet, or connect Phantom. We read every trade you made in 2026, price it with CoinGecko, and tell you the truth.
       </p>
       <div data-fx="up" style={{ marginTop: 'auto', display: 'flex', flexDirection: 'column', gap: 8 }}>
         <label htmlFor={id} style={{ fontSize: 12, letterSpacing: '.08em', color: '#9A9AA6' }}>SOLANA WALLET ADDRESS</label>
@@ -54,6 +69,17 @@ export function Intro(p: {
           aria-describedby={p.error ? `${id}-err` : undefined}
           disabled={p.busy}
         />
+        <div className="or-line" aria-hidden="true"><span>or</span></div>
+        <button type="button" className="btn-phantom" onClick={connect} disabled={p.busy || connecting}>
+          <svg width="20" height="20" viewBox="0 0 128 128" aria-hidden="true">
+            <rect width="128" height="128" rx="28" fill="#AB9FF2" />
+            <path d="M55 82c-6 9-16 20-30 20-6 0-12-3-12-13 0-26 35-66 68-66 19 0 26 13 26 29 0 20-13 43-25 43-4 0-6-2-6-6l1-4c-4 7-12 13-19 13-6 0-8-4-8-9l5-7Z" fill="#FFFDF8" />
+            <ellipse cx="72" cy="52" rx="5" ry="8" fill="#AB9FF2" />
+            <ellipse cx="92" cy="52" rx="5" ry="8" fill="#AB9FF2" />
+          </svg>
+          {connecting ? 'Waiting for Phantom...' : 'Use my Phantom wallet'}
+        </button>
+        {phantomNote && <p role="status" style={{ margin: 0, fontSize: 13, color: '#D6D6DC', lineHeight: 1.4 }}>{phantomNote}</p>}
         {p.error && (
           <p id={`${id}-err`} role="alert" style={{ margin: 0, fontSize: 13, color: '#FF8A73', lineHeight: 1.4 }}>{p.error}</p>
         )}

@@ -13,7 +13,7 @@ import { shortAddress } from '../lib/format';
 
 const MAX_TEMP = 450;
 const WAIT_AT = 0.88; // progress the burner waits at until the data arrives
-const MIN_PREHEAT_S = 2.6;
+const MIN_PREHEAT_S = 1.2; // short: the intro is a beat, not a wait
 const HEAT = ['#2F5BFF', '#6C4BFF', '#FF4D2E', '#FF8A3D', '#FFD23F', '#FFF6D6'];
 const LINES = [
   'Preheating your bags...',
@@ -99,7 +99,7 @@ export default function Reveal(p: {
     const ding = el.querySelector('.rv-ding');
     tl.set(ding, { autoAlpha: 1, scale: 0.3 });
     tl.call(() => buzz([18, 40, 30]));
-    tl.to(ding, { scale: 9, autoAlpha: 0, duration: 0.7, ease: 'expo.out' });
+    tl.to(ding, { scale: 9, autoAlpha: 0, duration: 0.45, ease: 'expo.out' });
     tl.to(el, { keyframes: [{ x: -14, duration: 0.05 }, { x: 12, duration: 0.05 }, { x: -8, duration: 0.05 }, { x: 0, duration: 0.08 }] }, '<');
     // BLOOM: the burner's white-hot glow swells out of the burner until it fills the
     // screen, accelerating the whole way so it never parks. It is already the order
@@ -112,7 +112,7 @@ export default function Reveal(p: {
     const cx = b.left + b.width / 2 - box.left;
     const cy = b.top + b.height / 2 - box.top;
     const r = Math.hypot(Math.max(cx, box.width - cx), Math.max(cy, box.height - cy)) * 1.08;
-    const BLOOM = 0.9;
+    const BLOOM = 0.6;
     tl.set(bloom, { autoAlpha: 1, width: r * 2, height: r * 2, left: cx - r, top: cy - r, scale: 0.04 }, '-=0.5');
     tl.to(bloom, { scale: 1, duration: BLOOM, ease: 'power2.in' }, '<');
     tl.fromTo(el.querySelectorAll('.rv-ember'), { y: 0, autoAlpha: 1 }, { y: () => -gsap.utils.random(400, 1000), x: () => gsap.utils.random(-90, 90), autoAlpha: 0, duration: () => gsap.utils.random(1.2, 2), ease: 'power2.out', stagger: 0.02 }, '<0.2');
@@ -140,8 +140,8 @@ export default function Reveal(p: {
       // The bloom is still cooling off from the ding; the order builds up underneath it.
       tl.from('.rv-slot', { scaleX: 0, duration: 0.4, ease: 'expo.out' }, 0.2);
       // The printer feeds the paper out in jerky steps, then it settles.
-      tl.from('.rv-receipt', { yPercent: -102, duration: 1.3, ease: 'steps(16)' }, '>-0.05');
-      tl.from('.rv-r-line', { autoAlpha: 0, duration: 0.01, stagger: 0.075 }, '<0.1');
+      tl.from('.rv-receipt', { yPercent: -102, duration: 0.8, ease: 'steps(10)' }, '>-0.05');
+      tl.from('.rv-r-line', { autoAlpha: 0, duration: 0.01, stagger: 0.04 }, '<0.1');
       tl.to('.rv-receipt', { keyframes: [{ y: 10, duration: 0.12 }, { y: 0, duration: 0.3, ease: 'back.out(3)' }] });
       tl.from('.rv-r-cover', { scaleX: 0, transformOrigin: '0% 50%', duration: 0.25, stagger: 0.06, ease: 'power2.out' }, '-=0.35');
       tl.from('.rv-seal', { scale: 2.6, rotation: -30, autoAlpha: 0, duration: 0.4, ease: 'back.out(2)' }, '-=0.2');

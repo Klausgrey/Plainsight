@@ -1,8 +1,9 @@
+import { seedLogos } from '../tokens/logos';
 // Turns whatever the API sent into a Wrap the screens can trust. Every field is checked:
 // a missing or malformed section becomes null (or []), never a crash further down.
 // The screens then decide, section by section, whether to show it, explain why it is
 // missing, or skip it.
-import type { HoldStatus, MostTraded, PaperHands, TopCall, TraderType, Verdict, WorstToken, Wrap, WrapNumbers } from '../types';
+import type { CoinOfYear, Fees, HoldStatus, MostTraded, PaperHands, TopCall, TraderType, Verdict, WorstToken, Wrap, WrapNumbers } from '../types';
 
 const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 const n = (v: unknown): number | null => (typeof v === 'number' && Number.isFinite(v) ? v : null);
@@ -59,6 +60,41 @@ function paper(v: unknown): PaperHands | null {
   return { symbol: s(v.symbol), address: s(v.address)!, soldAt: n0(v.soldAt), multiple, leftOnTableUsd: n0(v.leftOnTableUsd) };
 }
 
+function fees(v: unknown): Fees | null {
+  if (!isObj(v)) return null;
+  const tx = n(v.transactions);
+  const sol = n(v.totalSol);
+  if (!tx || tx < 1 || sol === null || sol <= 0) return null;
+  return {
+    transactions: Math.round(tx),
+    sampled: Math.round(n0(v.sampled)),
+    estimated: v.estimated !== false,
+    totalSol: sol,
+    totalUsd: n(v.totalUsd),
+    avgFeeSol: n0(v.avgFeeSol) || sol / tx,
+  };
+}
+
+function coinOfYear(v: unknown): CoinOfYear | null {
+  if (!isObj(v)) return null;
+  const peak = n(v.peakMultiple);
+  const name = s(v.name);
+  const launchedAt = s(v.launchedAt);
+  if (!name || !launchedAt || peak === null || peak <= 1) return null;
+  const yt = n(v.yourTrades);
+  return {
+    name,
+    symbol: s(v.symbol),
+    image: s(v.image),
+    address: s(v.address),
+    launchedAt,
+    peakAt: s(v.peakAt),
+    peakMultiple: peak,
+    nowMultiple: n0(v.nowMultiple),
+    yourTrades: yt === null ? null : Math.max(0, Math.round(yt)),
+  };
+}
+
 export function normalizeWrap(raw: unknown, wallet: string): Wrap {
   const r = isObj(raw) ? raw : {};
   const nums = numbers(r.numbers);
@@ -84,6 +120,7 @@ export function normalizeWrap(raw: unknown, wallet: string): Wrap {
   // numbers at all is treated as empty too: there is nothing honest to show.
   const empty = r.empty === true || !nums || nums.tradeCount === 0;
 
+  if (isObj(r.logos)) seedLogos(r.logos as Record<string, string>);
   return {
     wallet: s(r.wallet) ?? wallet,
     year: n(r.year) ?? 2026,
@@ -102,6 +139,8 @@ export function normalizeWrap(raw: unknown, wallet: string): Wrap {
     paperHands: paper(r.paperHands),
     traderType,
     verdict,
+    fees: empty ? null : fees(r.fees),
+    coinOfYear: empty ? null : coinOfYear(r.coinOfYear),
   };
 }
 

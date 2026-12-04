@@ -1,7 +1,9 @@
 // Glue between CoinGecko, the stats and the cache.
-import { fetchWalletPnl, fetchWalletTrades, fetchTokenPrices } from './coingecko.js';
+import { fetchWalletPnl, fetchWalletTrades, fetchTokenPrices, fetchTokenLogos } from './coingecko.js';
 import { prepareTrades, soldTokens, fifoMatch, openPositionTokens, buildWrap, emptyWrap } from './wrapStats.js';
 import { getFreshWrap, upsertWrap } from '../db/wraps.js';
+import { fetchNetworkFees } from './solana.js';
+import { getCoinOfYear } from './coinOfYear.js';
 
 export const WRAP_YEAR = 2026;
 const CACHE_HOURS = 12;
@@ -48,9 +50,36 @@ async function buildAndStore(wallet, year) {
   const sold = soldTokens(trades);
   // Prices for paper hands (sold tokens) and unrealized PnL (tokens still held from 2026 buys).
   const priceTokens = new Set([...sold.keys(), ...openPositionTokens(fifoMatch(trades))]);
-  const currentPrices = priceTokens.size ? await fetchTokenPrices([...priceTokens]) : {};
+  // Prices, on-chain fees and the coin of the year are independent: fetch them together.
+  // Fees and the coin of the year are extras: if either fails, the wrap goes out without it.
+  const [currentPrices, fees, coin] = await Promise.all([
+    priceTokens.size ? fetchTokenPrices([...priceTokens]) : {},
+    trades.length ? fetchNetworkFees(trades).catch(() => null) : null,
+    getCoinOfYear(year).catch(() => null),
+  ]);
 
   const wrap = buildWrap({ wallet, year, pnl, trades, sold, currentPrices, now, dataUntil });
+  if (!wrap.empty) {
+    wrap.fees = fees;
+    wrap.coinOfYear = coin && {
+      ...coin,
+      yourTrades: coin.address ? trades.filter((t) => t.token === coin.address).length : null,
+    };
+    // Logos for every coin the story shows, from CoinGecko's tokens/multi, in one round trip.
+    wrap.logos = await fetchTokenLogos(shownTokens(wrap)).catch(() => ({}));
+  }
   await upsertWrap(wallet, year, wrap, trades.length);
   return wrap;
+}
+
+// Every token address a wrap mentions (top calls, biggest win and loss, paper hands...).
+function shownTokens(wrap) {
+  const found = new Set();
+  const walk = (v, key) => {
+    if (Array.isArray(v)) v.forEach((x) => walk(x, key));
+    else if (v && typeof v === 'object') for (const [k, x] of Object.entries(v)) walk(x, k);
+    else if ((key === 'address' || key === 'token') && typeof v === 'string' && /^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(v)) found.add(v);
+  };
+  walk({ ...wrap, logos: undefined });
+  return [...found];
 }

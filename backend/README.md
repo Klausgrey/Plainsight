@@ -20,6 +20,7 @@ Node 20+.
 | `DATABASE_URL` | Neon connection string (`...?sslmode=require`). |
 | `FRONTEND_URL` | Origins allowed by CORS, comma-separated, e.g. `https://your-app.vercel.app,http://localhost:5173`. Exact match: scheme, host and port, no path. |
 | `PORT` | Port to listen on (Render sets this itself). |
+| `SOLANA_RPC_URL` | Optional. A Solana RPC endpoint for reading network fees, e.g. a free Helius key. Without it the public endpoint is used with a smaller sample. |
 
 ## Database (Neon)
 

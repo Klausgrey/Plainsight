@@ -272,7 +272,7 @@ button:focus-visible, input:focus-visible, a:focus-visible { outline: 3px solid 
      cut off content; clip-path only trims the gloss sweep at the rounded edge. */
   position: relative; isolation: isolate; clip-path: inset(0 round 22px);
   aspect-ratio: 4 / 5; width: 100%;
-  display: flex; flex-direction: column; gap: 10px;
+  display: flex; flex-direction: column; gap: 12px;
   padding: 18px; border-radius: 22px; color: #0B0B0F;
 }
 .sc-cook { background: radial-gradient(120% 80% at 85% 0%, #EEFFB0 0%, #C6FF3D 45%, #A3E625 100%); }
@@ -288,8 +288,7 @@ button:focus-visible, input:focus-visible, a:focus-visible { outline: 3px solid 
 .sc-cope .sc-rank { color: #FF8A6B; }
 .sc-type { margin: 0; font-size: 26px; line-height: 1.04; }
 .sc-tag { margin: 4px 0 0; font-size: 12px; line-height: 1.4; opacity: .82; }
-.sc-panel {
-  margin-top: auto; display: flex; flex-direction: column; gap: 12px;
+.sc-panel { display: flex; flex-direction: column; gap: 12px;
   padding: 14px; border-radius: 16px; background: #0B0B0F; color: #FFFFFF;
 }
 .sc-label { font-size: 10px; letter-spacing: .12em; font-weight: 700; color: #B4B4BE; }
@@ -406,3 +405,47 @@ button:focus-visible, input:focus-visible, a:focus-visible { outline: 3px solid 
 .k-coin-name { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .k-coin-name .display { font-size: 15px; color: #FFFFFF; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .k-coin-usd { font-size: 16px; white-space: nowrap; }
+
+/* A plain-language sentence that says what the numbers mean. */
+.k-explain { margin: 0; font-size: 13px; line-height: 1.5; font-weight: 600; }
+.k-explain-dark { color: #D2D2DA; padding: 4px 0 12px; }
+
+/* The flip wrapper: its own compositor layer, so the card is painted once and turned. */
+.sc-flip { width: 100%; will-change: transform; }
+/* The middle of the share card, printed on the gradient in ink. */
+.sc-mid { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 12px; }
+.sc-row { display: flex; flex-direction: column; gap: 6px; }
+.sc-mini-label { font-size: 9.5px; font-weight: 800; letter-spacing: .12em; opacity: .75; }
+.sc-calls { display: flex; flex-wrap: wrap; gap: 6px; }
+.sc-call { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px 4px 4px; border-radius: 999px; background: rgba(11, 11, 15, .88); color: #FFFFFF; font-size: 11px; }
+.sc-call b { font-family: 'Unbounded', sans-serif; font-weight: 800; font-size: 10.5px; }
+.sc-call span { font-weight: 800; color: #C6FF3D; }
+.sc-months { display: flex; align-items: flex-end; gap: 5px; height: 64px; }
+.sc-months > div { flex: 1; background: #0B0B0F; border-radius: 3px 3px 1px 1px; }
+.sc-coin { margin: 0; display: flex; align-items: center; gap: 8px; font-size: 11.5px; font-weight: 700; line-height: 1.35; }
+.sc-coin b { font-family: 'Unbounded', sans-serif; font-weight: 800; }
+
+/* Holds the scaled card: its height is set from JS to the card's scaled height. */
+.sc-fit { flex: none; position: relative; }
+.sc-scale { transform-origin: top center; }
+
+/* Never squeeze the share controls: the card scales to fit around them instead. */
+.btn-share, .switch-row { flex: none; }
+
+/* Connect Phantom: secondary to the paste field, read only. */
+.or-line { display: flex; align-items: center; gap: 10px; color: #8A8A96; font-size: 11px; letter-spacing: .08em; text-transform: uppercase; }
+.or-line::before, .or-line::after { content: ''; flex: 1; height: 1px; background: rgba(255,255,255,.14); }
+.btn-phantom {
+  display: flex; align-items: center; justify-content: center; gap: 10px;
+  min-height: 48px; padding: 0 16px; border-radius: 999px;
+  border: 1.5px solid rgba(171,159,242,.55); background: rgba(171,159,242,.1);
+  color: #F4F4F0; font: inherit; font-weight: 700; font-size: 15px; cursor: pointer;
+  transition: background-color 160ms ease-out, border-color 160ms ease-out, transform 120ms ease-out;
+}
+.btn-phantom svg { border-radius: 6px; flex: none; }
+.btn-phantom:active:not(:disabled) { transform: scale(.98); }
+.btn-phantom:disabled { opacity: .55; cursor: default; }
+.btn-phantom:focus-visible { outline: 2px solid #AB9FF2; outline-offset: 3px; }
+@media (hover: hover) and (pointer: fine) {
+  .btn-phantom:hover:not(:disabled) { background: rgba(171,159,242,.2); border-color: #AB9FF2; }
+}

@@ -123,7 +123,7 @@ export default function App() {
   const screens: Screen[] = useMemo(() => {
     const intro: Screen = {
       id: 'intro', bg: '#0B0B0F', light: true, marquee: 'COOK OR COPE', next: loading ? 'Cooking...' : 'Cook me', btn: { bg: '#C6FF3D', fg: '#0B0B0F' },
-      node: <Intro value={input} onChange={(v) => { setInput(v); setError(null); }} onSubmit={() => start(input)} error={error} busy={loading} health={health} />,
+      node: <Intro value={input} onChange={(v) => { setInput(v); setError(null); }} onSubmit={() => start(input)} onConnect={(a) => { setInput(a); setError(null); start(a); }} error={error} busy={loading} health={health} />,
     };
     // The scanning step is the full-screen Reveal, drawn over the stage below.
     const scanning: Screen = { id: 'scanning', bg: '#6C4BFF', light: true, transition: 'expand', next: 'Cancel', btn: { bg: 'transparent', fg: '#FFFFFF' }, action: 'restart', node: null };
@@ -191,10 +191,20 @@ export default function App() {
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if ((e.target as HTMLElement)?.closest('input, textarea, button')) return;
+      const target = e.target as HTMLElement;
+      // Typing in a field: leave every key alone.
+      if (target?.closest('input, textarea, select')) return;
       if (i < storyStart) return;
-      if (e.key === 'ArrowRight' || e.key === ' ') next();
-      if (e.key === 'ArrowLeft') back();
+      // Arrows always move, even after clicking a button (which keeps focus).
+      // Space on a focused button already clicks it, so only handle Space elsewhere.
+      if (e.key === 'ArrowRight' || (e.key === ' ' && !target?.closest('button'))) {
+        e.preventDefault();
+        next();
+      }
+      if (e.key === 'ArrowLeft') {
+        e.preventDefault();
+        back();
+      }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);

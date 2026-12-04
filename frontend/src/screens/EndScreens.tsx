@@ -1,4 +1,4 @@
-import { useRef, useState, type FormEvent } from 'react';
+import { useLayoutEffect, useRef, useState, type FormEvent } from 'react';
 import { toPng } from 'html-to-image';
 import type { FullWrap, Wrap } from '../types';
 import TokenLogo from '../tokens/TokenLogo';
@@ -21,10 +21,37 @@ export function VerdictScreen({ w }: { w: FullWrap }) {
   const [usd, setUsd] = useState(false);
   const [sharing, setSharing] = useState<string | null>(null);
   const cardRef = useRef<HTMLDivElement>(null);
+  const fitRef = useRef<HTMLDivElement>(null);
+  const [fit, setFit] = useState({ scale: 1, height: 0 });
   const cook = w.verdict === 'COOK';
+
+  // The Share button and the PnL switch must stay on screen, so the card shrinks to the
+  // room that is left. Scaling (not resizing) keeps its layout, and the exported image is
+  // drawn from the card itself at full size, so it is unaffected.
+  useLayoutEffect(() => {
+    const box = fitRef.current;
+    const card = cardRef.current;
+    const screen = box?.closest<HTMLElement>('.screen');
+    if (!box || !card || !screen) return;
+    const measure = () => {
+      const cs = getComputedStyle(screen);
+      const gap = parseFloat(cs.rowGap) || 0;
+      const others = [...screen.children].filter((el) => el !== box) as HTMLElement[];
+      const used = others.reduce((sum, el) => sum + el.offsetHeight, 0) + gap * others.length;
+      const room = screen.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom) - used;
+      const h = card.offsetHeight;
+      const scale = Math.max(0.55, Math.min(1, room / h));
+      setFit((f) => (Math.abs(f.scale - scale) < 0.005 && f.height === h ? f : { scale, height: h }));
+    };
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(screen);
+    ro.observe(card);
+    for (const el of screen.children) if (el !== box) ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
   const best = w.topCalls[0];
   const n = w.numbers;
-  const holdKnown = w.holdScore.score !== null && w.holdScore.avgWinnerHoldDays !== null && w.holdScore.avgLoserHoldDays !== null;
   const rank = rarity(w);
   const earned = badges(w);
   const days = Math.max(1, Math.round((Date.parse(w.dataUntil) - Date.UTC(w.year, 0, 1)) / 86_400_000));
@@ -65,6 +92,10 @@ export function VerdictScreen({ w }: { w: FullWrap }) {
     }
   }
 
+  const monthMax = Math.max(1, ...n.monthly);
+  const bi = n.monthly.indexOf(Math.max(...n.monthly));
+  const busiest = Math.max(...n.monthly) > 0 ? ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'][bi] : null;
+
   // The hero: the best call is always a flex. No best call, then the sheer trade count.
   const hero = best
     ? { label: `BEST CALL · ${tokenName(best).toUpperCase()}`, value: Math.round(best.gainPct), prefix: '+', suffix: '%', logo: best }
@@ -73,17 +104,22 @@ export function VerdictScreen({ w }: { w: FullWrap }) {
   // Three supporting stats. Money only when they choose to show it.
   const stats: { label: string; value: string; tone?: string }[] = [
     best ? { label: 'TRADES', value: `${fmtInt(n.tradeCount)}` } : { label: 'PER DAY', value: (n.tradeCount / days).toFixed(n.tradeCount / days >= 10 ? 0 : 1) },
-    { label: 'HOLD SCORE', value: holdKnown ? `${w.holdScore.score}/100` : 'n/a' },
+    { label: 'COINS', value: fmtInt(n.tokensTouched) },
     usd
       ? { label: 'YEAR PNL', value: fmtUsd(w.pnl.totalUsd, { signed: true }), tone: w.pnl.totalUsd >= 0 ? '#3DDC97' : '#FF6A4D' }
-      : { label: 'COINS', value: fmtInt(n.tokensTouched) },
+      : { label: 'BUSIEST', value: busiest ?? 'n/a' },
   ];
 
   return (
     <>
       <p data-fx="sweep" className="kicker" style={{ color: '#9A9AA6' }}>THE VERDICT</p>
 
-      <div data-fx="flip" data-at="0.1" ref={cardRef} className={`sc ${cook ? 'sc-cook' : 'sc-cope'}`} aria-label={`Share card: ${w.verdict}, ${w.traderType}`}>
+      {/* The flip turns this plain wrapper. Turning the card itself (rounded clip plus a big
+          gradient) makes the browser repaint it every frame, which stalls mid-spin. */}
+      <div ref={fitRef} className="sc-fit" style={fit.height ? { height: fit.height * fit.scale } : undefined}>
+      <div className="sc-scale" style={{ transform: fit.scale < 1 ? `scale(${fit.scale})` : undefined }}>
+      <div data-fx="flip" data-at="0.1" className="sc-flip">
+      <div ref={cardRef} className={`sc ${cook ? 'sc-cook' : 'sc-cope'}`} aria-label={`Share card: ${w.verdict}, ${w.traderType}`}>
         <div className="sc-top">
           <span>COOK OR COPE · {w.year}</span>
           <span>{shortAddress(w.wallet)}</span>
@@ -97,6 +133,17 @@ export function VerdictScreen({ w }: { w: FullWrap }) {
         <div className="sc-id">
           <p data-fx="chars" data-at="<0.05" className="sc-type display">{w.traderType}</p>
           <p data-fx="up" data-at=">-0.3" className="sc-tag">{TAGLINES[w.traderType]}</p>
+        </div>
+
+        <div className="sc-mid">
+          <div className="sc-row">
+            <span className="sc-mini-label">MY YEAR, MONTH BY MONTH{busiest ? ` · BUSIEST: ${busiest}` : ''}</span>
+            <div data-fx="growykids" data-at=">-0.2" className="sc-months">
+              {n.monthly.map((m, i) => (
+                <div key={i} style={{ height: m > 0 ? `${18 + 82 * Math.sqrt(m / monthMax)}%` : '6%', opacity: m === monthMax ? 1 : m > 0 ? 0.55 : 0.2 }} />
+              ))}
+            </div>
+          </div>
         </div>
 
         <div className="sc-panel">
@@ -134,6 +181,9 @@ export function VerdictScreen({ w }: { w: FullWrap }) {
           <span>{w.attribution}</span>
         </div>
         <span data-fx="shine" data-at=">-0.1" className="sc-shine" aria-hidden="true" />
+      </div>
+      </div>
+      </div>
       </div>
 
       <button data-fx="up" data-at="<" type="button" role="switch" aria-checked={usd} onClick={() => setUsd(!usd)} className="switch-row">

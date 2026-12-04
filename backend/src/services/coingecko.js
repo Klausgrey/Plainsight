@@ -186,3 +186,31 @@ export async function fetchTokenPrices(addresses) {
   }
   return prices;
 }
+
+// ---------- 5. Token logos (tokens/multi) ----------
+
+const LOGO_BATCH_SIZE = 30; // addresses per tokens/multi call
+
+// address -> logo URL, for the coins a wrap shows. Missing or placeholder images are left out.
+// Logos are cosmetic: a failed batch is skipped, never thrown.
+export async function fetchTokenLogos(addresses) {
+  const unique = [...new Set(addresses)].filter(Boolean);
+  const logos = {};
+  const batches = [];
+  for (let i = 0; i < unique.length; i += LOGO_BATCH_SIZE) batches.push(unique.slice(i, i + LOGO_BATCH_SIZE));
+  await Promise.all(
+    batches.map(async (batch) => {
+      try {
+        const json = await cgGet(`/onchain/networks/${NETWORK}/tokens/multi/${batch.join(',')}`);
+        for (const item of json?.data ?? []) {
+          const a = item?.attributes;
+          const url = typeof a?.image_url === 'string' ? a.image_url : '';
+          if (a?.address && url.startsWith('https://') && !url.includes('missing')) logos[a.address] = url;
+        }
+      } catch {
+        /* skip this batch: the frontend shows a lettered badge instead */
+      }
+    }),
+  );
+  return logos;
+}

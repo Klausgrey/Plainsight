@@ -54,6 +54,8 @@ export const DEMO_WRAP: FullWrap = {
   paperHands: { symbol: 'BONK', address: MINTS.BONK, soldAt: 0.0000071, multiple: 4.1, leftOnTableUsd: 1265 },
   traderType: 'Exit Liquidity Enjoyer',
   verdict: 'COPE',
+  fees: { transactions: 1540, sampled: 40, estimated: true, totalSol: 1.93, totalUsd: 289.4, avgFeeSol: 0.00125 },
+  coinOfYear: { name: 'The Black Bull', symbol: 'ANSEM', image: null, address: '9cRCn9rGT8V2imeM2BaKs13yhMEais3ruM3rPvTGpump', launchedAt: '2026-06-21T00:00:00.000Z', peakAt: '2026-07-06T22:05:30.000Z', peakMultiple: 674.3, nowMultiple: 26.4, yourTrades: 0 },
 };
 
 export const DEMO_FRIEND_WRAP: FullWrap = {
@@ -87,6 +89,8 @@ export const DEMO_THIN_WRAP: FullWrap = {
   paperHands: null,
   traderType: 'Vibes Trader',
   verdict: 'COPE',
+  fees: null,
+  coinOfYear: null,
 };
 
 // A wallet that cooked: in profit, winners held long, losers cut fast, nothing sold too
@@ -112,4 +116,6 @@ export const DEMO_COOK_WRAP: FullWrap = {
   paperHands: null,
   traderType: 'Certified Chef',
   verdict: 'COOK',
+  fees: { transactions: 412, sampled: 40, estimated: true, totalSol: 0.0412, totalUsd: 6.2, avgFeeSol: 0.0001 },
+  coinOfYear: { name: 'The Black Bull', symbol: 'ANSEM', image: null, address: '9cRCn9rGT8V2imeM2BaKs13yhMEais3ruM3rPvTGpump', launchedAt: '2026-06-21T00:00:00.000Z', peakAt: '2026-07-06T22:05:30.000Z', peakMultiple: 674.3, nowMultiple: 26.4, yourTrades: 7 },
 };

@@ -245,7 +245,7 @@ export function Pnl({ w }: { w: FullWrap }) {
         <Caveat>You have not sold anything at a profit or loss yet, so all of this is on paper and there is nothing to compare.</Caveat>
       ) : !flat && you >= 0 ? (
         <Panel>
-          <Label>HOW YOU COMPARE TO OTHER TRADERS</Label>
+          <Label>ON COINS YOU SOLD: HOW YOU COMPARE</Label>
           <p data-fx="up" className="k-crowd-line">{crowdLine(you)}</p>
           <div data-fx="up" className="k-crowd">
             <div className="k-crowd-you" style={{ left: `${mark}%` }}>YOU ▾</div>
@@ -270,7 +270,7 @@ export function Pnl({ w }: { w: FullWrap }) {
         </Panel>
       ) : null}
       <Chips items={[flat ? 'DEAD EVEN' : null]} />
-      {!mostlyOnPaper && !flat && <p data-fx="up" className="k-fine">Other traders: pump.fun wallets, April 2026. Source: CoinGecko Research.</p>}
+      {!mostlyOnPaper && !flat && <p data-fx="up" className="k-fine">Compared on sold coins only, like the source: pump.fun wallets in April 2026, CoinGecko Research.</p>}
     </>
   );
 }
@@ -483,6 +483,86 @@ export function PaperHandsScreen({ w }: { w: FullWrap }) {
         />
       </Panel>
       <Bubble fg="#FFD23F">The boring fix: pick your exit before you buy.</Bubble>
+    </>
+  );
+}
+
+// ---------- fees ----------
+
+const usd2 = (n: number) => `$${n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+const sol = (n: number) => `${n.toLocaleString('en-US', { maximumSignificantDigits: 3 })} SOL`;
+
+export function FeesScreen({ w }: { w: FullWrap }) {
+  const f = w.fees!;
+  const usd = f.totalUsd;
+  const share = usd !== null && w.numbers.volumeUsd > 0 ? (usd / w.numbers.volumeUsd) * 100 : null;
+  const headline =
+    share !== null && share >= 2 ? 'The fees took a real bite.' : usd !== null && usd >= 100 ? 'Small fees. A lot of them.' : 'Cheap. Solana barely charged you.';
+  const perTrade = usd !== null ? usd / f.transactions : null;
+  return (
+    <>
+      <Kicker>WHAT TRADING COST YOU</Kicker>
+      <Headline size={30}>{headline}</Headline>
+      <Panel>
+        <Hero label={`NETWORK FEES IN ${w.year}`} text={usd !== null ? usd2(usd) : sol(f.totalSol)} color="#FFD23F" size={48} />
+        <Stats
+          items={[
+            { label: 'PAID IN SOL', value: sol(f.totalSol) },
+            { label: 'TRANSACTIONS', value: fmtInt(f.transactions) },
+            { label: 'PER TRADE', value: perTrade !== null ? (perTrade < 0.01 ? '< $0.01' : usd2(perTrade)) : sol(f.avgFeeSol) },
+          ]}
+        />
+      </Panel>
+      <p data-fx="up" className="k-explain">
+        Every Solana transaction pays a small fee to the network. These come straight from the blockchain.
+      </p>
+      <Chips items={[share !== null && share >= 0.5 && `${share >= 10 ? fmtInt(share) : share.toFixed(1)}% OF EVERYTHING YOU TRADED`]} />
+      <p data-fx="up" className="k-fine">
+        {f.estimated ? `Worked out from ${fmtInt(f.sampled)} of your ${fmtInt(f.transactions)} transactions. ` : ''}
+        Network fees only: trading apps like pump.fun take their own cut on top.
+      </p>
+    </>
+  );
+}
+
+// ---------- coin of the year ----------
+
+const day = (iso: string) => new Date(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' });
+const times = (x: number) => `${x >= 100 ? fmtInt(x) : x >= 10 ? Math.round(x) : x.toFixed(1)}x`;
+
+export function CoinOfYearScreen({ w }: { w: FullWrap }) {
+  const c = w.coinOfYear!;
+  const name = c.symbol ?? c.name;
+  const caught = c.yourTrades !== null && c.yourTrades > 0;
+  const headline = caught ? 'You caught the coin of the year.' : c.yourTrades === 0 ? 'The coin of the year. You missed it.' : 'The coin of the year.';
+  const now = c.nowMultiple >= 1 ? times(c.nowMultiple) : `-${fmtInt((1 - c.nowMultiple) * 100)}%`;
+  return (
+    <>
+      <Kicker>SOLANA'S COIN OF {w.year}</Kicker>
+      <Headline size={30}>{headline}</Headline>
+      <Panel>
+        <Hero
+          label={`${name.toUpperCase()} AT ITS PEAK`}
+          text={times(c.peakMultiple)}
+          color="#C6FF3D"
+          size={56}
+          logo={c.address ? { address: c.address, symbol: c.symbol } : null}
+        />
+        <p data-fx="up" className="k-explain k-explain-dark">
+          {c.name} launched on {day(c.launchedAt)}. {c.peakAt ? `By ${day(c.peakAt)}` : 'At its peak'} it was worth {times(c.peakMultiple)} its first-day price.
+        </p>
+        <Stats
+          items={[
+            { label: 'LAUNCHED', value: day(c.launchedAt) },
+            { label: 'PEAKED', value: c.peakAt ? day(c.peakAt) : 'n/a' },
+            { label: 'TODAY VS DAY 1', value: now, tone: c.nowMultiple >= 1 ? '#3DDC97' : '#FF6A4D' },
+          ]}
+        />
+      </Panel>
+      <Chips items={[caught && `YOU TRADED IT ${fmtInt(c.yourTrades!)} TIME${c.yourTrades === 1 ? '' : 'S'}`]} />
+      <p data-fx="up" className="k-fine">
+        The biggest rise from first-day price to peak among CoinGecko's Solana meme coins launched in {w.year}.
+      </p>
     </>
   );
 }
