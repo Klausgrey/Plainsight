@@ -3,7 +3,7 @@
 import type { ReactNode } from 'react';
 import type { FullWrap } from '../types';
 import TokenLogo from '../tokens/TokenLogo';
-import { fmtDays, fmtInt, fmtPct, fmtUsd, fmtUsdCompact, MONTHS_LONG, tokenName } from '../lib/format';
+import { fmtDays, fmtInt, fmtPct, fmtUsd, fmtUsdCompact, tokenName } from '../lib/format';
 import { Chips, Headline, Hero, Kicker, Label, Panel, Stats } from './kit';
 
 export { LADDER } from '../lib/ladder';
@@ -96,8 +96,6 @@ const daysIn = (w: FullWrap) => Math.max(1, Math.round((Date.parse(w.dataUntil) 
 export function Numbers({ w }: { w: FullWrap }) {
   const n = w.numbers;
   const max = Math.max(...n.monthly);
-  const busiest = n.busiestMonth ? MONTHS_LONG[n.busiestMonth] ?? n.busiestMonth : null;
-  const busiestCount = n.busiestMonth ? n.monthly[Object.keys(MONTHS_LONG).indexOf(n.busiestMonth)] : null;
   const perDay = n.tradeCount / daysIn(w);
   const small = n.tradeCount < SMALL_SAMPLE;
   const headline =
@@ -141,7 +139,6 @@ export function Numbers({ w }: { w: FullWrap }) {
       </Panel>
       <Chips
         items={[
-          !small && busiest && busiestCount !== null && `BUSIEST: ${busiest.toUpperCase()} · ${fmtInt(busiestCount)}`,
           perDay >= 1 && `${perDay >= 10 ? fmtInt(perDay) : perDay.toFixed(1)} TRADES A DAY`,
         ]}
       />
@@ -336,7 +333,11 @@ export function TopCalls({ w }: { w: FullWrap }) {
           </div>
         )}
       </Panel>
-      <Bubble tilt={2} size={15}>Out of {fmtInt(w.numbers.tradeCount)} trades, {calls.length === 1 ? 'this one paid' : `these ${calls.length} paid`}.</Bubble>
+      <Bubble tilt={2} size={15}>
+        {w.winRecord
+          ? <>{fmtInt(w.winRecord.wins)} of the {fmtInt(w.winRecord.sold)} coins you sold made money. That's {w.winRecord.pct}%.</>
+          : <>Out of {fmtInt(w.numbers.tradeCount)} trades, {calls.length === 1 ? 'this one paid' : `these ${calls.length} paid`}.</>}
+      </Bubble>
       <Confetti />
     </>
   );
@@ -563,6 +564,64 @@ export function CoinOfYearScreen({ w }: { w: FullWrap }) {
       <p data-fx="up" className="k-fine">
         The biggest rise from first-day price to peak among CoinGecko's Solana meme coins launched in {w.year}.
       </p>
+    </>
+  );
+}
+
+// ---------- where and when ----------
+
+const fmtDay = (iso: string) => new Date(`${iso}T00:00:00Z`).toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' });
+
+export function HabitsScreen({ w }: { w: FullWrap }) {
+  const n = w.numbers;
+  const ex = n.exchanges;
+  const top = ex[0];
+  const totalTrades = ex.reduce((sum, e) => sum + e.trades, 0) || 1;
+  const streak = n.longestStreak;
+  const big = n.biggestDay;
+  const share = top ? Math.round((100 * top.trades) / Math.max(1, n.tradeCount)) : 0;
+  const headline = !top
+    ? 'Your trading, by the calendar.'
+    : ex.length === 1
+      ? `${top.name}, and only ${top.name}.`
+      : share >= 50
+        ? `${top.name} was your second home.`
+        : `You got around. ${ex.length} exchanges.`;
+  return (
+    <>
+      <Kicker>WHERE AND WHEN YOU TRADED</Kicker>
+      <Headline size={30}>{headline}</Headline>
+      <Panel>
+        <Hero label={`DAYS YOU TRADED IN ${w.year}`} to={n.activeDays} suffix={` / ${daysIn(w)}`} size={48} />
+        <Stats
+          items={[
+            streak
+              ? { label: 'LONGEST STREAK', value: `${fmtInt(streak.days)} ${streak.days === 1 ? 'day' : 'days'}`, note: streak.days > 1 ? `${fmtDay(streak.from)} to ${fmtDay(streak.to)}` : 'in a row' }
+              : { label: 'LONGEST STREAK', value: 'n/a' },
+            big
+              ? { label: 'BIGGEST DAY', value: fmtDay(big.date), note: `${fmtUsdCompact(big.volumeUsd)} moved · ${fmtInt(big.trades)} ${big.trades === 1 ? 'trade' : 'trades'}` }
+              : { label: 'BIGGEST DAY', value: 'n/a' },
+          ]}
+        />
+        {ex.length > 0 && (
+          <div className="k-dex">
+            <Label>WHERE YOUR TRADES WENT</Label>
+            <div data-fx="upkids" data-at=">-0.3" className="k-dex-rows">
+              {ex.map((e) => {
+                const pct = (100 * e.trades) / totalTrades;
+                return (
+                  <div key={e.name} className="k-dex-row">
+                    <span className="display k-dex-name">{e.name}</span>
+                    <div className="k-dex-track"><div data-fx="growx" data-at="<" style={{ width: `${Math.max(3, pct)}%` }} /></div>
+                    <span className="display k-dex-val">{fmtInt(e.trades)}</span>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        )}
+      </Panel>
+      <p data-fx="up" className="k-fine">Exchanges as CoinGecko names each trade's pool. Days in UTC.</p>
     </>
   );
 }

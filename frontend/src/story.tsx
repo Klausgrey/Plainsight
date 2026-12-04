@@ -3,7 +3,7 @@
 import type { ReactNode } from 'react';
 import type { FullWrap, Wrap } from './types';
 import { MEMES, type MemeSlot } from './memes/config';
-import { BigWords, CoinOfYearScreen, FeesScreen, HoldScore, Numbers, PaperHandsScreen, Pnl, TopCalls, VerdictIsIn } from './screens/StoryScreens';
+import { BigWords, CoinOfYearScreen, FeesScreen, HabitsScreen, HoldScore, Numbers, PaperHandsScreen, Pnl, TopCalls, VerdictIsIn } from './screens/StoryScreens';
 import { DuelScreen, VerdictScreen } from './screens/EndScreens';
 import { EmptyWallet } from './screens/StartScreens';
 import type { TransitionKind } from './lib/transitions';
@@ -64,8 +64,9 @@ export function buildStory(wrap: Wrap): Screen[] {
   const up = w.verdict === 'COOK';
 
   const s: Screen[] = [
-    { id: 'numbers', marquee: 'TRADES', transition: 'expand',  bg: '#2F5BFF', light: true, next: 'See the damage', btn: BTN.white, segment: true, node: <Numbers w={w} /> },
+    { id: 'numbers', marquee: 'TRADES', transition: 'expand',  bg: '#2F5BFF', light: true, next: w.numbers.activeDays > 0 ? 'Next' : 'See the damage', btn: BTN.white, segment: true, node: <Numbers w={w} /> },
     ...memesAfter('numbers', w),
+    ...(w.numbers.activeDays > 0 ? [{ id: 'habits', marquee: 'WHERE AND WHEN', transition: 'wipe' as const, bg: '#38D0FF', light: false, next: 'See the damage', btn: BTN.ink('#38D0FF'), segment: true, node: <HabitsScreen w={w} /> }] : []),
     {
       id: 'worse', marquee: up ? 'IT GETS BETTER' : 'IT GETS WORSE', transition: 'blinds' as const,  bg: '#0B0B0F', light: true, next: 'Show me', btn: { bg: up ? '#C6FF3D' : '#FF4D2E', fg: '#0B0B0F' }, auto: true, center: true,
       node: up
@@ -74,13 +75,13 @@ export function buildStory(wrap: Wrap): Screen[] {
     },
     { id: 'pnl', marquee: 'PROFIT AND LOSS', transition: 'circle',  bg: up ? '#3DDC97' : '#FF4D2E', light: false, next: 'Next', btn: BTN.ink(up ? '#3DDC97' : '#FFFFFF'), segment: true, node: <Pnl w={w} /> },
     ...memesAfter('pnl', w),
-    ...(w.fees ? [{ id: 'fees', marquee: 'THE TOLL', transition: 'wipe' as const, bg: '#FF8A3D', light: false, next: 'Next', btn: BTN.ink('#FF8A3D'), segment: true, node: <FeesScreen w={w} /> }] : []),
     { id: 'calls', marquee: 'TOP CALLS', transition: 'circle',  bg: '#C6FF3D', light: false, next: 'Next', btn: BTN.ink('#C6FF3D'), segment: true, node: <TopCalls w={w} /> },
     ...memesAfter('topCalls', w),
     { id: 'hold', marquee: 'HOLD SCORE', transition: 'wipe',  bg: '#F4F4F0', light: false, next: 'Next', btn: BTN.ink('#FFFFFF'), segment: true, node: <HoldScore w={w} /> },
     ...memesAfter('holdScore', w),
-    ...(w.paperHands ? [{ id: 'paper', marquee: 'PAPER HANDS', transition: 'blinds' as const,  bg: '#FFD23F', light: false, next: w.coinOfYear ? 'Next' : 'Get my verdict', btn: BTN.ink('#FFD23F'), segment: true, node: <PaperHandsScreen w={w} /> }] : []),
+    ...(w.paperHands ? [{ id: 'paper', marquee: 'PAPER HANDS', transition: 'blinds' as const,  bg: '#FFD23F', light: false, next: w.fees || w.coinOfYear ? 'Next' : 'Get my verdict', btn: BTN.ink('#FFD23F'), segment: true, node: <PaperHandsScreen w={w} /> }] : []),
     ...memesAfter('paperHands', w),
+    ...(w.fees ? [{ id: 'fees', marquee: 'THE TOLL', transition: 'wipe' as const, bg: '#FF8A3D', light: false, next: w.coinOfYear ? 'Next' : 'Get my verdict', btn: BTN.ink('#FF8A3D'), segment: true, node: <FeesScreen w={w} /> }] : []),
     ...(w.coinOfYear ? [{ id: 'coin', marquee: 'COIN OF THE YEAR', transition: 'circle' as const, bg: '#6C4BFF', light: true, next: 'Get my verdict', btn: BTN.lime, segment: true, node: <CoinOfYearScreen w={w} /> }] : []),
     { id: 'verdict-in', marquee: 'THE VERDICT', transition: 'split',  bg: '#6C4BFF', light: true, next: 'Reveal it', btn: BTN.lime, auto: true, center: true, node: <VerdictIsIn /> },
     { id: 'verdict', marquee: `${w.verdict} ${w.verdict}`, transition: 'circle',  bg: '#0B0B0F', light: true, next: 'Duel a friend', btn: { bg: 'transparent', fg: '#FFFFFF' }, segment: true, node: <VerdictScreen w={w} /> },

@@ -44,6 +44,10 @@ export function playTransition(
     return;
   }
 
+  // Going back always reads as backwards: one reversed wipe, whatever the forward kind was.
+  // (Circle, expand and split grow from the button, which feels like moving forward.)
+  if (dir < 0) kind = 'wipe';
+
   const box = stage.getBoundingClientRect();
   const ox = origin ? origin.x - box.left : box.width / 2;
   const oy = origin ? origin.y - box.top : box.height / 2;

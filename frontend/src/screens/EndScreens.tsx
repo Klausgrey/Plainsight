@@ -57,6 +57,19 @@ export function VerdictScreen({ w }: { w: FullWrap }) {
   const days = Math.max(1, Math.round((Date.parse(w.dataUntil) - Date.UTC(w.year, 0, 1)) / 86_400_000));
   const site = typeof location !== 'undefined' ? location.host : 'cook-or-cope';
 
+  // A link straight into this wallet's wrap: anyone who opens it sees the same story.
+  const [copied, setCopied] = useState(false);
+  async function copyLink() {
+    const url = `${location.origin}/?w=${encodeURIComponent(w.wallet)}`;
+    try {
+      await navigator.clipboard.writeText(url);
+    } catch {
+      window.prompt('Copy this link', url);
+    }
+    setCopied(true);
+    setTimeout(() => setCopied(false), 2000);
+  }
+
   async function share() {
     const card = cardRef.current;
     if (!card) return;
@@ -93,8 +106,6 @@ export function VerdictScreen({ w }: { w: FullWrap }) {
   }
 
   const monthMax = Math.max(1, ...n.monthly);
-  const bi = n.monthly.indexOf(Math.max(...n.monthly));
-  const busiest = Math.max(...n.monthly) > 0 ? ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'][bi] : null;
 
   // The hero: the best call is always a flex. No best call, then the sheer trade count.
   const hero = best
@@ -107,7 +118,9 @@ export function VerdictScreen({ w }: { w: FullWrap }) {
     { label: 'COINS', value: fmtInt(n.tokensTouched) },
     usd
       ? { label: 'YEAR PNL', value: fmtUsd(w.pnl.totalUsd, { signed: true }), tone: w.pnl.totalUsd >= 0 ? '#3DDC97' : '#FF6A4D' }
-      : { label: 'BUSIEST', value: busiest ?? 'n/a' },
+      : w.winRecord
+        ? { label: 'WIN RATE', value: `${w.winRecord.pct}%` }
+        : { label: 'DAYS ACTIVE', value: fmtInt(n.activeDays) },
   ];
 
   return (
@@ -137,7 +150,7 @@ export function VerdictScreen({ w }: { w: FullWrap }) {
 
         <div className="sc-mid">
           <div className="sc-row">
-            <span className="sc-mini-label">MY YEAR, MONTH BY MONTH{busiest ? ` · BUSIEST: ${busiest}` : ''}</span>
+            <span className="sc-mini-label">MY YEAR, MONTH BY MONTH{n.longestStreak && n.longestStreak.days > 1 ? ` · ${n.longestStreak.days}-DAY STREAK` : ''}</span>
             <div data-fx="growykids" data-at=">-0.2" className="sc-months">
               {n.monthly.map((m, i) => (
                 <div key={i} style={{ height: m > 0 ? `${18 + 82 * Math.sqrt(m / monthMax)}%` : '6%', opacity: m === monthMax ? 1 : m > 0 ? 0.55 : 0.2 }} />
@@ -194,6 +207,18 @@ export function VerdictScreen({ w }: { w: FullWrap }) {
         {sharing === 'Making your card...' ? 'Plating it up...' : 'Share your card'}
       </button>
       {sharing && sharing !== 'Making your card...' && <p role="status" style={{ margin: 0, textAlign: 'center', fontSize: 12, color: '#D6D6DC' }}>{sharing}</p>}
+      <div data-fx="up" data-at="<0.05" className="end-row">
+        <button type="button" className="replay" onClick={() => window.dispatchEvent(new Event('coc:replay'))}>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7" /><path d="M3 4v5h5" /></svg>
+          Replay my year
+        </button>
+        <button type="button" onClick={copyLink}>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            {copied ? <path d="M5 12l5 5L19 7" /> : <><path d="M10 14a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1" /><path d="M14 10a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1" /></>}
+          </svg>
+          {copied ? 'Link copied' : 'Copy link'}
+        </button>
+      </div>
     </>
   );
 }

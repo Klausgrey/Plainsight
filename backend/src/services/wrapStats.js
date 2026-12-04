@@ -58,6 +58,7 @@ export function normalizeTrade(raw) {
     volumeUsd,
     txHash: a.tx_hash ?? null,
     solUsd: solUsd || null,
+    dex: typeof a.pool_dex === 'string' ? a.pool_dex : null,
   };
 }
 
@@ -96,6 +97,7 @@ export function computeNumbers(trades) {
   }
 
   const maxIndex = (arr) => arr.reduce((best, v, i) => (v > arr[best] ? i : best), 0);
+  const days = tradeDays(trades);
   return {
     tradeCount: trades.length,
     buyCount,
@@ -106,7 +108,84 @@ export function computeNumbers(trades) {
     busiestMonth: trades.length ? MONTH_NAMES[maxIndex(monthly)] : null,
     favouriteHourUtc: trades.length ? maxIndex(hours) : null,
     nightTrades,
+    activeDays: days.size,
+    biggestDay: biggestDay(days),
+    longestStreak: longestStreak(days),
+    exchanges: computeExchanges(trades),
   };
+}
+
+// UTC day ('YYYY-MM-DD') -> { trades, volumeUsd }.
+function tradeDays(trades) {
+  const days = new Map();
+  for (const t of trades) {
+    const key = new Date(t.ts).toISOString().slice(0, 10);
+    const d = days.get(key) ?? { trades: 0, volumeUsd: 0 };
+    d.trades++;
+    d.volumeUsd += t.volumeUsd;
+    days.set(key, d);
+  }
+  return days;
+}
+
+// The day the most money moved through the wallet.
+function biggestDay(days) {
+  let best = null;
+  for (const [date, d] of days) if (!best || d.volumeUsd > best.volumeUsd) best = { date, ...d };
+  return best && { date: best.date, trades: best.trades, volumeUsd: round(best.volumeUsd) };
+}
+
+// Most days in a row with at least one trade (UTC days).
+function longestStreak(days) {
+  const sorted = [...days.keys()].sort();
+  let best = null;
+  let runStart = null;
+  let prev = null;
+  for (const day of sorted) {
+    const t = Date.parse(day);
+    if (prev === null || t - prev !== DAY_MS) runStart = day;
+    const len = Math.round((t - Date.parse(runStart)) / DAY_MS) + 1;
+    if (!best || len > best.days) best = { days: len, from: runStart, to: day };
+    prev = t;
+  }
+  return best;
+}
+
+// CoinGecko pool_dex ids, grouped into the exchange people know (all Raydium pools are Raydium).
+const DEX_NAMES = [
+  ['pump-fun', 'Pump.fun'],
+  ['pumpswap', 'PumpSwap'],
+  ['raydium', 'Raydium'],
+  ['meteora', 'Meteora'],
+  ['orca', 'Orca'],
+  ['jupiter', 'Jupiter'],
+  ['phoenix', 'Phoenix'],
+  ['lifinity', 'Lifinity'],
+  ['moonshot', 'Moonshot'],
+  ['letsbonk', 'LetsBonk'],
+  ['boop', 'Boop'],
+];
+export function dexName(id) {
+  const hit = DEX_NAMES.find(([prefix]) => id === prefix || id.startsWith(`${prefix}-`) || id.startsWith(prefix));
+  if (hit) return hit[1];
+  return id.split('-').map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join(' ');
+}
+
+// Top five exchanges by number of trades.
+export function computeExchanges(trades) {
+  const by = new Map();
+  for (const t of trades) {
+    if (!t.dex) continue;
+    const name = dexName(t.dex);
+    const e = by.get(name) ?? { name, trades: 0, volumeUsd: 0 };
+    e.trades++;
+    e.volumeUsd += t.volumeUsd;
+    by.set(name, e);
+  }
+  return [...by.values()]
+    .sort((a, b) => b.trades - a.trades)
+    .slice(0, 5)
+    .map((e) => ({ ...e, volumeUsd: round(e.volumeUsd) }));
 }
 
 // ---------- FIFO matching ----------
@@ -347,6 +426,13 @@ export function computeWorstToken(tokenStats, fifo, nowMs) {
 }
 
 // Tokens with realized PnL > 0 divided by tokens with at least one sell.
+// Coins sold in the year, and how many of them made money.
+export function computeWinRecord(tokenStats) {
+  const sold = tokenStats.filter((s) => num(s.total_sell_count) > 0);
+  const wins = sold.filter((s) => num(s.realized_pnl_usd) > 0).length;
+  return sold.length ? { wins, sold: sold.length, pct: Math.round((100 * wins) / sold.length) } : null;
+}
+
 export function computeWinRate(tokenStats) {
   const sold = tokenStats.filter((s) => num(s.total_sell_count) > 0);
   if (!sold.length) return 0;
@@ -472,5 +558,6 @@ export function buildWrap({ wallet, year, pnl, trades, sold, currentPrices, now,
     paperHands: computePaperHands(sold, currentPrices, symbolsByAddress),
     traderType,
     verdict: computeVerdict(pnlTotals.totalUsd),
+    winRecord: computeWinRecord(tokenStats),
   };
 }

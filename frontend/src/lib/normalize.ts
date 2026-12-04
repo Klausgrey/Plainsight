@@ -3,7 +3,7 @@ import { seedLogos } from '../tokens/logos';
 // a missing or malformed section becomes null (or []), never a crash further down.
 // The screens then decide, section by section, whether to show it, explain why it is
 // missing, or skip it.
-import type { CoinOfYear, Fees, HoldStatus, MostTraded, PaperHands, TopCall, TraderType, Verdict, WorstToken, Wrap, WrapNumbers } from '../types';
+import type { CoinOfYear, Fees, WinRecord, HoldStatus, MostTraded, PaperHands, TopCall, TraderType, Verdict, WorstToken, Wrap, WrapNumbers } from '../types';
 
 const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 const n = (v: unknown): number | null => (typeof v === 'number' && Number.isFinite(v) ? v : null);
@@ -26,7 +26,21 @@ function numbers(v: unknown): WrapNumbers | null {
     busiestMonth: s(v.busiestMonth),
     favouriteHourUtc: hour !== null && hour >= 0 && hour <= 23 ? Math.floor(hour) : null,
     nightTrades: n0(v.nightTrades),
+    activeDays: n0(v.activeDays),
+    biggestDay: isObj(v.biggestDay) && s(v.biggestDay.date) ? { date: s(v.biggestDay.date)!, trades: n0(v.biggestDay.trades), volumeUsd: n0(v.biggestDay.volumeUsd) } : null,
+    longestStreak:
+      isObj(v.longestStreak) && n(v.longestStreak.days) && s(v.longestStreak.from) && s(v.longestStreak.to)
+        ? { days: n0(v.longestStreak.days), from: s(v.longestStreak.from)!, to: s(v.longestStreak.to)! }
+        : null,
+    exchanges: Array.isArray(v.exchanges)
+      ? v.exchanges.filter(isObj).filter((e) => s(e.name)).map((e) => ({ name: s(e.name)!, trades: n0(e.trades), volumeUsd: n0(e.volumeUsd) })).slice(0, 5)
+      : [],
   };
+}
+
+function winRecord(v: unknown): WinRecord | null {
+  if (!isObj(v) || !n(v.sold)) return null;
+  return { wins: n0(v.wins), sold: n0(v.sold), pct: n0(v.pct) };
 }
 
 function topCall(v: unknown): TopCall | null {
@@ -141,6 +155,7 @@ export function normalizeWrap(raw: unknown, wallet: string): Wrap {
     verdict,
     fees: empty ? null : fees(r.fees),
     coinOfYear: empty ? null : coinOfYear(r.coinOfYear),
+    winRecord: empty ? null : winRecord(r.winRecord),
   };
 }
 

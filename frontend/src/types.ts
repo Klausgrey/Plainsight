@@ -19,6 +19,22 @@ export interface WrapNumbers {
   busiestMonth: string | null; // "Mar"
   favouriteHourUtc: number | null; // 0..23
   nightTrades: number; // 00:00 to 04:59 UTC
+  activeDays: number; // days with at least one trade
+  biggestDay: { date: string; trades: number; volumeUsd: number } | null; // date: 'YYYY-MM-DD' (UTC)
+  longestStreak: { days: number; from: string; to: string } | null;
+  exchanges: Exchange[]; // top five by trades
+}
+
+export interface Exchange {
+  name: string; // "Pump.fun", "Raydium"
+  trades: number;
+  volumeUsd: number;
+}
+
+export interface WinRecord {
+  wins: number;
+  sold: number;
+  pct: number;
 }
 
 export interface TopCall {
@@ -100,6 +116,7 @@ export interface Wrap {
   verdict: Verdict | null;
   fees: Fees | null;
   coinOfYear: CoinOfYear | null;
+  winRecord: WinRecord | null;
 }
 
 /** A wrap with every section present (empty: false). */

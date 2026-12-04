@@ -86,9 +86,13 @@ a:hover { color: #E2FF9A; }
 .btn-label { display: inline-block; }
 .btn-next:disabled { opacity: .6; cursor: progress; }
 .btn-back {
-  width: 56px; height: 56px; flex-shrink: 0; border-radius: 28px; background: transparent;
-  border: 2px solid; display: flex; align-items: center; justify-content: center; cursor: pointer; padding: 0;
+  height: 56px; flex-shrink: 0; border-radius: 28px; background: transparent;
+  border: 2px solid; display: flex; align-items: center; justify-content: center; gap: 4px; cursor: pointer;
+  padding: 0 18px 0 12px; font: inherit; font-weight: 800; font-size: 15px;
+  transition: transform 120ms ease-out;
 }
+.btn-back:active { transform: scale(.97); }
+@media (max-width: 380px) { .btn-back span { display: none; } .btn-back { width: 56px; padding: 0; } }
 button:focus-visible, input:focus-visible, a:focus-visible { outline: 3px solid #C6FF3D; outline-offset: 3px; }
 
 .btn-outline, .btn-solid {
@@ -449,3 +453,42 @@ button:focus-visible, input:focus-visible, a:focus-visible { outline: 3px solid 
 @media (hover: hover) and (pointer: fine) {
   .btn-phantom:hover:not(:disabled) { background: rgba(171,159,242,.2); border-color: #AB9FF2; }
 }
+
+/* Where and when: exchanges ranked by trades. */
+.k-dex { display: flex; flex-direction: column; gap: 10px; padding-top: 12px; border-top: 1px solid rgba(255, 255, 255, .12); }
+.k-dex-rows { display: flex; flex-direction: column; gap: 9px; }
+.k-dex-row { display: grid; grid-template-columns: minmax(0, 7.5em) minmax(0, 1fr) auto; align-items: center; gap: 10px; }
+.k-dex-name { font-size: 13px; color: #FFFFFF; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.k-dex-track { height: 10px; border-radius: 5px; background: rgba(255, 255, 255, .1); overflow: hidden; }
+.k-dex-track > div { height: 100%; border-radius: 5px; background: #C6FF3D; }
+.k-dex-row:not(:first-child) .k-dex-track > div { background: rgba(255, 255, 255, .5); }
+.k-dex-val { font-size: 13px; color: #D2D2DA; min-width: 3ch; text-align: right; }
+
+/* Save slide: next to the music toggle. */
+.save-slide {
+  position: absolute; top: 26px; right: 64px; z-index: 40; height: 40px; padding: 0 14px 0 11px; border-radius: 20px;
+  display: flex; align-items: center; gap: 6px; cursor: pointer; color: inherit; font: inherit; font-size: 12px; font-weight: 800;
+  background: rgba(127, 127, 127, .18); border: 1.5px solid currentColor; opacity: .85;
+  transition: transform 120ms ease-out, opacity 150ms ease-out;
+}
+.save-slide:active:not(:disabled) { transform: scale(.95); }
+.save-slide:disabled { cursor: default; }
+@media (hover: hover) and (pointer: fine) { .save-slide:hover { opacity: 1; } }
+@media (max-width: 380px) { .save-slide span { display: none; } .save-slide { width: 40px; padding: 0; justify-content: center; } }
+
+/* Verdict: replay and copy link under the share button. */
+.end-row { display: flex; gap: 10px; flex: none; }
+.end-row button {
+  flex: 1; min-height: 46px; border-radius: 23px; display: flex; align-items: center; justify-content: center; gap: 8px;
+  background: rgba(255, 255, 255, .06); border: 1.5px solid rgba(255, 255, 255, .35); color: #FFFFFF;
+  font: inherit; font-weight: 800; font-size: 14px; cursor: pointer; transition: transform 120ms ease-out, border-color 150ms ease-out;
+}
+.end-row button:active { transform: scale(.97); }
+@media (hover: hover) and (pointer: fine) { .end-row button:hover { border-color: #C6FF3D; } }
+.end-row .replay svg { transition: transform 500ms cubic-bezier(.2, .8, .2, 1); }
+@media (hover: hover) and (pointer: fine) { .end-row .replay:hover svg { transform: rotate(-300deg); } }
+
+/* Footer drawn into saved slides only (added just for the capture). */
+.slide-brand { margin-top: auto; padding-top: 18px; display: flex; justify-content: space-between; align-items: baseline; gap: 12px;
+  font-size: 11px; letter-spacing: .06em; opacity: .8; }
+.slide-brand b { font-family: 'Unbounded', sans-serif; font-weight: 800; font-size: 12px; }

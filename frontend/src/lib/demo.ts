@@ -31,6 +31,16 @@ export const DEMO_WRAP: FullWrap = {
     busiestMonth: 'Mar',
     favouriteHourUtc: 3,
     nightTrades: 212,
+    activeDays: 281,
+    biggestDay: { date: '2026-03-14', trades: 41, volumeUsd: 4210 },
+    longestStreak: { days: 23, from: '2026-03-02', to: '2026-03-24' },
+    exchanges: [
+      { name: 'Pump.fun', trades: 912, volumeUsd: 21400 },
+      { name: 'PumpSwap', trades: 388, volumeUsd: 13100 },
+      { name: 'Raydium', trades: 201, volumeUsd: 9800 },
+      { name: 'Meteora', trades: 74, volumeUsd: 3600 },
+      { name: 'Orca', trades: 27, volumeUsd: 1020 },
+    ],
   },
   pnl: { realizedUsd: -3790.12, unrealizedUsd: -422.57, totalUsd: -4212.69 },
   ladder: { bucket: 'Lost over $1,000', crowdPct: 0.8 },
@@ -54,6 +64,7 @@ export const DEMO_WRAP: FullWrap = {
   paperHands: { symbol: 'BONK', address: MINTS.BONK, soldAt: 0.0000071, multiple: 4.1, leftOnTableUsd: 1265 },
   traderType: 'Exit Liquidity Enjoyer',
   verdict: 'COPE',
+  winRecord: { wins: 19, sold: 52, pct: 37 },
   fees: { transactions: 1540, sampled: 40, estimated: true, totalSol: 1.93, totalUsd: 289.4, avgFeeSol: 0.00125 },
   coinOfYear: { name: 'The Black Bull', symbol: 'ANSEM', image: null, address: '9cRCn9rGT8V2imeM2BaKs13yhMEais3ruM3rPvTGpump', launchedAt: '2026-06-21T00:00:00.000Z', peakAt: '2026-07-06T22:05:30.000Z', peakMultiple: 674.3, nowMultiple: 26.4, yourTrades: 0 },
 };
@@ -61,7 +72,7 @@ export const DEMO_WRAP: FullWrap = {
 export const DEMO_FRIEND_WRAP: FullWrap = {
   ...DEMO_WRAP,
   wallet: 'demo-friend',
-  numbers: { ...DEMO_WRAP.numbers, tradeCount: 640, tokensTouched: 31, volumeUsd: 21400, favouriteHourUtc: 14, nightTrades: 12 },
+  numbers: { ...DEMO_WRAP.numbers, tradeCount: 640, tokensTouched: 31, volumeUsd: 21400, favouriteHourUtc: 14, nightTrades: 12, activeDays: 140 },
   pnl: { realizedUsd: -1180, unrealizedUsd: 210, totalUsd: -970 },
   ladder: { bucket: 'Lost $500 to $1,000', crowdPct: 0.7 },
   topCalls: [{ symbol: 'BOME', address: MINTS.BOME, gainPct: 380, profitUsd: 940, daysHeld: 3 }],
@@ -79,6 +90,7 @@ export const DEMO_THIN_WRAP: FullWrap = {
   numbers: {
     tradeCount: 3, buyCount: 3, sellCount: 0, tokensTouched: 2, volumeUsd: 42.5,
     monthly: [0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 1, 0], busiestMonth: 'Oct', favouriteHourUtc: 14, nightTrades: 0,
+    activeDays: 2, biggestDay: { date: '2026-10-09', trades: 2, volumeUsd: 61 }, longestStreak: { days: 1, from: '2026-10-09', to: '2026-10-09' }, exchanges: [{ name: 'Pump.fun', trades: 3, volumeUsd: 74 }],
   },
   pnl: { realizedUsd: 0, unrealizedUsd: -3.4, totalUsd: -3.4 },
   ladder: { bucket: 'flat', crowdPct: null },
@@ -89,6 +101,7 @@ export const DEMO_THIN_WRAP: FullWrap = {
   paperHands: null,
   traderType: 'Vibes Trader',
   verdict: 'COPE',
+  winRecord: null,
   fees: null,
   coinOfYear: null,
 };
@@ -101,6 +114,8 @@ export const DEMO_COOK_WRAP: FullWrap = {
   numbers: {
     tradeCount: 412, buyCount: 230, sellCount: 182, tokensTouched: 24, volumeUsd: 86300,
     monthly: [58, 49, 31, 22, 40, 27, 19, 33, 36, 41, 30, 26], busiestMonth: 'Jan', favouriteHourUtc: 7, nightTrades: 2,
+    activeDays: 164, biggestDay: { date: '2026-01-19', trades: 12, volumeUsd: 3820 }, longestStreak: { days: 9, from: '2026-01-12', to: '2026-01-20' },
+    exchanges: [{ name: 'Raydium', trades: 190, volumeUsd: 14200 }, { name: 'Jupiter', trades: 121, volumeUsd: 9400 }, { name: 'Orca', trades: 61, volumeUsd: 4100 }, { name: 'Pump.fun', trades: 40, volumeUsd: 900 }],
   },
   pnl: { realizedUsd: 9840.5, unrealizedUsd: 2310.2, totalUsd: 12150.7 },
   ladder: { bucket: 'Made over $1,000', crowdPct: 5.4 },
@@ -116,6 +131,7 @@ export const DEMO_COOK_WRAP: FullWrap = {
   paperHands: null,
   traderType: 'Certified Chef',
   verdict: 'COOK',
+  winRecord: { wins: 24, sold: 33, pct: 73 },
   fees: { transactions: 412, sampled: 40, estimated: true, totalSol: 0.0412, totalUsd: 6.2, avgFeeSol: 0.0001 },
   coinOfYear: { name: 'The Black Bull', symbol: 'ANSEM', image: null, address: '9cRCn9rGT8V2imeM2BaKs13yhMEais3ruM3rPvTGpump', launchedAt: '2026-06-21T00:00:00.000Z', peakAt: '2026-07-06T22:05:30.000Z', peakMultiple: 674.3, nowMultiple: 26.4, yourTrades: 7 },
 };

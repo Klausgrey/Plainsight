@@ -6,6 +6,7 @@ import Reveal from './screens/Reveal';
 import { checkHealth, fetchWrap, SOLANA_ADDRESS, WrapError, type ServerHealth } from './lib/api';
 import { extractAddress } from './lib/normalize';
 import gsap from 'gsap';
+import { toPng } from 'html-to-image';
 import { enterScreen, exitScreen, reducedMotion } from './lib/fx';
 import { playTransition, ROTATION, type Origin } from './lib/transitions';
 import { prefetchLogos } from './tokens/logos';
@@ -152,6 +153,13 @@ export default function App() {
     go(n < storyStart ? 0 : n, origin);
   }, [i, screens, go]);
 
+  // "Replay my year" on the verdict screen: back to the first story screen, same wallet.
+  useEffect(() => {
+    const replay = () => go(storyStart);
+    window.addEventListener('coc:replay', replay);
+    return () => window.removeEventListener('coc:replay', replay);
+  }, [go]);
+
   const fromEvent = (e: React.MouseEvent<HTMLElement>): Origin => {
     const r = e.currentTarget.getBoundingClientRect();
     // Keyboard "clicks" report 0,0: use the button's centre then.
@@ -237,11 +245,14 @@ export default function App() {
     >
       {cur.marquee && <BgType key={cur.id} text={cur.marquee} />}
       <MusicToggle />
+      {i >= storyStart && !cur.auto && cur.id !== 'verdict' && (
+        <SaveSlide key={`save-${cur.id}`} target={scrRef} bg={cur.bg} name={`cook-or-cope-${cur.id}`} wallet={wrap?.wallet ?? ''} />
+      )}
       {segPos >= 0 && (
         <div className="segs" aria-hidden="true">
           {segs.map((s, k) => (
             <div key={s.id} className="seg" style={{ background: cur.light ? 'rgba(255,255,255,.28)' : 'rgba(11,11,15,.2)' }}>
-              <div className={k === segPos ? 'seg-fill seg-now' : 'seg-fill'} style={{ background: fg, transform: `scaleX(${k < segPos ? 1 : 0})` }} />
+              <div key={k < segPos ? 'done' : k === segPos ? 'now' : 'todo'} className={k === segPos ? 'seg-fill seg-now' : 'seg-fill'} style={{ background: fg, transform: `scaleX(${k < segPos ? 1 : 0})` }} />
             </div>
           ))}
         </div>
@@ -269,6 +280,7 @@ export default function App() {
           {i >= storyStart && (
             <button type="button" aria-label="Back" onClick={(e) => back(fromEvent(e))} className="btn-back" style={{ borderColor: fg, color: fg }}>
               <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6" /></svg>
+              <span>Back</span>
             </button>
           )}
           <button
@@ -334,6 +346,59 @@ function MusicToggle() {
         <path d="M4 9v6h4l5 4V5L8 9H4z" fill="currentColor" />
         {on ? <><path d="M16.5 8.5a5 5 0 0 1 0 7" /><path d="M19.5 5.5a9 9 0 0 1 0 13" /></> : <path d="M17 9l5 6M22 9l-5 6" />}
       </svg>
+    </button>
+  );
+}
+
+/**
+ * Save the current slide as a picture, top right next to the music. On phones it opens the
+ * share sheet (save to photos, post); elsewhere it downloads a PNG.
+ */
+function SaveSlide({ target, bg, name, wallet }: { target: React.RefObject<HTMLElement | null>; bg: string; name: string; wallet: string }) {
+  const [state, setState] = useState<'idle' | 'busy' | 'done' | 'failed'>('idle');
+  async function save() {
+    const el = target.current;
+    if (!el || state === 'busy') return;
+    setState('busy');
+    // Only the saved picture gets a footer: what it is, whose wallet, where the data is from.
+    const brand = document.createElement('div');
+    brand.className = 'slide-brand';
+    const short = wallet.length > 12 ? `${wallet.slice(0, 4)}...${wallet.slice(-4)}` : wallet;
+    brand.innerHTML = `<b>COOK OR COPE</b><span>${short ? `${short} · ` : ''}Data by CoinGecko API</span>`;
+    el.appendChild(brand);
+    const render = (skipImages: boolean) =>
+      toPng(el, {
+        pixelRatio: 2,
+        backgroundColor: bg,
+        style: { margin: '0', zoom: '1' },
+        // Logos from another site can refuse to be drawn: then draw without them.
+        filter: (node) => !(skipImages && node instanceof HTMLImageElement),
+      });
+    try {
+      const dataUrl = await render(false).catch(() => render(true)).finally(() => brand.remove());
+      const file = new File([await (await fetch(dataUrl)).blob()], `${name}.png`, { type: 'image/png' });
+      if (navigator.canShare?.({ files: [file] }) && matchMedia('(pointer: coarse)').matches) {
+        await navigator.share({ files: [file] });
+      } else {
+        const a = document.createElement('a');
+        a.href = dataUrl;
+        a.download = file.name;
+        a.click();
+      }
+      setState('done');
+      setTimeout(() => setState('idle'), 1800);
+    } catch (err) {
+      setState((err as Error)?.name === 'AbortError' ? 'idle' : 'failed');
+      setTimeout(() => setState('idle'), 2200);
+    }
+  }
+  const label = state === 'busy' ? 'Saving...' : state === 'done' ? 'Saved' : state === 'failed' ? 'Try a screenshot' : 'Save slide';
+  return (
+    <button type="button" className="save-slide" onClick={save} disabled={state === 'busy'} aria-label="Save this slide as a picture">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        {state === 'done' ? <path d="M5 12l5 5L19 7" /> : <><path d="M12 4v11" /><path d="M7 10l5 5 5-5" /><path d="M5 20h14" /></>}
+      </svg>
+      <span>{label}</span>
     </button>
   );
 }
