@@ -2,7 +2,11 @@ import type { Wrap } from '../types';
 import { DEMO_WRAP, DEMO_FRIEND_WRAP, DEMO_THIN_WRAP, DEMO_COOK_WRAP } from './demo';
 import { normalizeWrap } from './normalize';
 
-const API_URL = (import.meta.env.VITE_API_URL || 'http://localhost:3000').replace(/\/$/, '');
+// Where the backend lives. localhost is only a fallback while developing: a deployed site
+// must never call it (browsers ask the visitor for local-network access when it does).
+// Set VITE_API_URL in Vercel to the Render URL.
+const API_URL = (import.meta.env.VITE_API_URL || (import.meta.env.DEV ? 'http://localhost:3000' : '')).replace(/\/$/, '');
+if (!API_URL && !import.meta.env.DEV) console.error('VITE_API_URL is not set: real wallets will not load. Samples still work.');
 
 // Same rule as the backend route: base58, 32 to 44 characters.
 export const SOLANA_ADDRESS = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
