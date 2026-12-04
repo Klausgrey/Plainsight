@@ -1,0 +1,118 @@
+// Turns whatever the API sent into a Wrap the screens can trust. Every field is checked:
+// a missing or malformed section becomes null (or []), never a crash further down.
+// The screens then decide, section by section, whether to show it, explain why it is
+// missing, or skip it.
+import type { HoldStatus, MostTraded, PaperHands, TopCall, TraderType, Verdict, WorstToken, Wrap, WrapNumbers } from '../types';
+
+const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
+const n = (v: unknown): number | null => (typeof v === 'number' && Number.isFinite(v) ? v : null);
+const n0 = (v: unknown) => n(v) ?? 0;
+const s = (v: unknown): string | null => (typeof v === 'string' && v.trim() ? v.trim() : null);
+
+const TRADER_TYPES: TraderType[] = ['Exit Liquidity Enjoyer', 'Degen Speedrunner', 'Certified Chef', 'Bag Holder Supreme', 'Vibes Trader'];
+
+function numbers(v: unknown): WrapNumbers | null {
+  if (!isObj(v)) return null;
+  const monthly = Array.isArray(v.monthly) && v.monthly.length === 12 ? v.monthly.map(n0) : new Array(12).fill(0);
+  const hour = n(v.favouriteHourUtc);
+  return {
+    tradeCount: n0(v.tradeCount),
+    buyCount: n0(v.buyCount),
+    sellCount: n0(v.sellCount),
+    tokensTouched: n0(v.tokensTouched),
+    volumeUsd: n0(v.volumeUsd),
+    monthly,
+    busiestMonth: s(v.busiestMonth),
+    favouriteHourUtc: hour !== null && hour >= 0 && hour <= 23 ? Math.floor(hour) : null,
+    nightTrades: n0(v.nightTrades),
+  };
+}
+
+function topCall(v: unknown): TopCall | null {
+  if (!isObj(v) || !s(v.address) || n(v.gainPct) === null) return null;
+  return { symbol: s(v.symbol), address: s(v.address)!, gainPct: n(v.gainPct)!, profitUsd: n0(v.profitUsd), daysHeld: n(v.daysHeld) };
+}
+
+function worst(v: unknown): WorstToken | null {
+  if (!isObj(v) || !s(v.address)) return null;
+  return {
+    symbol: s(v.symbol),
+    address: s(v.address)!,
+    lossPct: n(v.lossPct),
+    lossUsd: Math.abs(n0(v.lossUsd)),
+    daysHeld: n(v.daysHeld),
+    firstBuyAt: s(v.firstBuyAt),
+  };
+}
+
+function most(v: unknown): MostTraded | null {
+  if (!isObj(v) || !s(v.address)) return null;
+  return { symbol: s(v.symbol), address: s(v.address)!, volumeUsd: n0(v.volumeUsd), tradeCount: n0(v.tradeCount), pnlUsd: n(v.pnlUsd) };
+}
+
+const HOLD_STATUSES: HoldStatus[] = ['ok', 'no_sells', 'only_winners', 'only_losers'];
+
+function paper(v: unknown): PaperHands | null {
+  if (!isObj(v) || !s(v.address)) return null;
+  const multiple = n(v.multiple);
+  if (multiple === null || multiple <= 1) return null;
+  return { symbol: s(v.symbol), address: s(v.address)!, soldAt: n0(v.soldAt), multiple, leftOnTableUsd: n0(v.leftOnTableUsd) };
+}
+
+export function normalizeWrap(raw: unknown, wallet: string): Wrap {
+  const r = isObj(raw) ? raw : {};
+  const nums = numbers(r.numbers);
+  const pnl = isObj(r.pnl) && n(r.pnl.totalUsd) !== null
+    ? { realizedUsd: n0(r.pnl.realizedUsd), unrealizedUsd: n0(r.pnl.unrealizedUsd), totalUsd: n0(r.pnl.totalUsd) }
+    : null;
+  // Always an object for a non-empty wrap: a null score is normal (never sold, or only
+  // winners / only losers), and the screen explains it from `status`.
+  const rawHs = isObj(r.holdScore) ? r.holdScore : {};
+  const rawScore = n(rawHs.score);
+  const score = rawScore === null ? null : Math.max(0, Math.min(100, Math.round(rawScore)));
+  const status: HoldStatus = HOLD_STATUSES.includes(rawHs.status as HoldStatus) ? (rawHs.status as HoldStatus) : 'ok';
+  const hs = {
+    score: status === 'ok' ? score : null,
+    status,
+    avgWinnerHoldDays: n(rawHs.avgWinnerHoldDays),
+    avgLoserHoldDays: n(rawHs.avgLoserHoldDays),
+  };
+  const verdict: Verdict | null = r.verdict === 'COOK' || r.verdict === 'COPE' ? r.verdict : pnl ? (pnl.totalUsd > 0 ? 'COOK' : 'COPE') : null;
+  const traderType = TRADER_TYPES.includes(r.traderType as TraderType) ? (r.traderType as TraderType) : null;
+
+  // No trades means empty, whatever the flag says. A wrap claiming trades but with no
+  // numbers at all is treated as empty too: there is nothing honest to show.
+  const empty = r.empty === true || !nums || nums.tradeCount === 0;
+
+  return {
+    wallet: s(r.wallet) ?? wallet,
+    year: n(r.year) ?? 2026,
+    generatedAt: s(r.generatedAt) ?? new Date().toISOString(),
+    cached: r.cached === true,
+    dataUntil: s(r.dataUntil) ?? new Date().toISOString(),
+    empty,
+    attribution: s(r.attribution) ?? 'Data by CoinGecko API',
+    numbers: nums,
+    pnl,
+    ladder: isObj(r.ladder) && s(r.ladder.bucket) ? { bucket: s(r.ladder.bucket)!, crowdPct: n(r.ladder.crowdPct) } : null,
+    topCalls: Array.isArray(r.topCalls) ? r.topCalls.map(topCall).filter((c): c is TopCall => c !== null).slice(0, 5) : [],
+    mostTraded: most(r.mostTraded),
+    worstToken: worst(r.worstToken),
+    holdScore: empty ? null : hs,
+    paperHands: paper(r.paperHands),
+    traderType,
+    verdict,
+  };
+}
+
+/**
+ * Pulls a Solana address out of what people paste: a bare address, a Solscan /
+ * Solana Explorer / Birdeye link, or an address with spaces or quotes around it.
+ */
+export function extractAddress(input: string): string {
+  const trimmed = input.trim().replace(/^['"]|['"]$/g, '');
+  const matches = trimmed.match(/[1-9A-HJ-NP-Za-km-z]{32,44}/g);
+  if (!matches) return trimmed;
+  // In a URL the account is normally the last long base58 run (after /account/ or /address/).
+  return matches[matches.length - 1];
+}
