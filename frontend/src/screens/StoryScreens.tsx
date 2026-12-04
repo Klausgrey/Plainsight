@@ -423,17 +423,18 @@ export function HoldScore({ w }: { w: FullWrap }) {
 
 // ---------- paper hands ----------
 
-function climb(multiple: number) {
-  // Flat-ish until the sale at x=90, then up to a height that grows with the multiple.
-  const top = 176 - Math.min(158, Math.max(50, Math.log10(multiple) * 110));
-  const pts: [number, number][] = [[0, 176], [30, 166], [60, 170], [90, 156]];
-  const steps = 8;
-  for (let i = 1; i <= steps; i++) {
-    const t = i / steps;
-    const wobble = i % 2 ? 6 : -4;
-    pts.push([90 + t * 252, 156 - (156 - top) * t ** 1.4 + (i < steps ? wobble : 0)]);
-  }
-  return pts.map(([a, b]) => `${a.toFixed(0)},${b.toFixed(0)}`).join(' ');
+// Bought, sold and today's price as three points. Log scale: memecoin moves are multiples,
+// and a 50x would otherwise flatten the other two points against the floor.
+const PH_W = 342;
+const PH_TOP = 34;
+const PH_BOTTOM = 118;
+function phPoints(prices: number[]) {
+  const logs = prices.map((p) => Math.log(p));
+  const lo = Math.min(...logs);
+  const hi = Math.max(...logs);
+  const span = hi - lo || 1;
+  const xs = prices.length === 3 ? [36, PH_W / 2, PH_W - 36] : [70, PH_W - 70];
+  return logs.map((l, i) => ({ x: xs[i], y: PH_BOTTOM - ((l - lo) / span) * (PH_BOTTOM - PH_TOP) }));
 }
 
 const price = (v: number) => new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumSignificantDigits: 3 }).format(v);
@@ -464,22 +465,53 @@ export function PaperHandsScreen({ w }: { w: FullWrap }) {
   }
   const name = tokenName(ph);
   const mult = ph.multiple >= 10 ? fmtInt(ph.multiple) : ph.multiple.toFixed(1);
+  const now = ph.nowAt ?? ph.soldAt * ph.multiple;
+  const steps = [
+    ...(ph.boughtAt ? [{ label: 'BOUGHT', price: ph.boughtAt, color: '#FFFFFF' }] : []),
+    { label: 'SOLD', price: ph.soldAt, color: '#FF6A4D' },
+    { label: 'NOW', price: now, color: '#C6FF3D' },
+  ];
+  const pts = phPoints(steps.map((st) => st.price));
+  const sold = pts[steps.length - 2];
+  const last = pts[pts.length - 1];
+  // What the sale itself made, so the screen tells both halves: what you got, what you missed.
+  const madePct = ph.boughtAt ? (ph.soldAt / ph.boughtAt - 1) * 100 : null;
+  const heldPct = ph.boughtAt ? (now / ph.boughtAt - 1) * 100 : null;
   return (
     <>
       <Kicker>PAPER HANDS MOMENT</Kicker>
       <Headline size={30}>You sold {name}. It kept going.</Headline>
       <Panel>
-        <Hero label={`${name.toUpperCase()} AFTER YOU SOLD`} logo={ph} text={`${mult}x`} color="#FF6A4D" size={50} />
-        <svg viewBox="0 0 342 200" role="img" aria-label={`${name} price after you sold: it climbed to ${mult} times your sell price`} style={{ display: 'block', width: '100%', height: 'auto' }}>
-          <line x1="90" y1="10" x2="90" y2="196" stroke="#5A5A66" strokeWidth="1.5" strokeDasharray="4 5" />
-          <polyline data-fx="draw" data-dur="1.6" data-at="<" points={climb(ph.multiple)} fill="none" stroke="#C6FF3D" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" />
-          <circle data-fx="pop" data-at="<0.4" cx="90" cy="156" r="8" fill="#FF6A4D" stroke="#0B0B0F" strokeWidth="3" />
-          <text x="100" y="188" fill="#B4B4BE" fontFamily="JetBrains Mono, monospace" fontSize="12">you sold here</text>
+        <Hero label={`${name.toUpperCase()} SINCE YOU SOLD`} logo={ph} text={`${mult}x`} color="#FF6A4D" size={50} />
+        <svg viewBox={`0 0 ${PH_W} 168`} role="img" aria-label={`${name}: ${steps.map((st) => `${st.label.toLowerCase()} at ${price(st.price)}`).join(', ')}`} style={{ display: 'block', width: '100%', height: 'auto', overflow: 'visible' }}>
+          {pts.length === 3 && (
+            <line data-fx="draw" data-dur="0.6" data-at="<" x1={pts[0].x} y1={pts[0].y} x2={sold.x} y2={sold.y} stroke="#FFFFFF" strokeOpacity=".55" strokeWidth="4" strokeLinecap="round" />
+          )}
+          <line data-fx="draw" data-dur="0.9" data-at=">-0.1" x1={sold.x} y1={sold.y} x2={last.x} y2={last.y} stroke="#C6FF3D" strokeWidth="4" strokeLinecap="round" />
+          <line x1={sold.x} y1={sold.y} x2={sold.x} y2="136" stroke="#5A5A66" strokeWidth="1.5" strokeDasharray="4 5" />
+          {pts.map((pt, i) => (
+            <g key={steps[i].label} data-fx="pop" data-at={i === 0 ? '<' : '<0.25'}>
+              <circle cx={pt.x} cy={pt.y} r={steps[i].label === 'SOLD' ? 8 : 6} fill={steps[i].color} stroke="#0B0B0F" strokeWidth="3" />
+              <text
+                x={steps[i].label === 'SOLD' ? pt.x + 10 : pt.x}
+                y={steps[i].label === 'SOLD' ? pt.y + 24 : pt.y - 14}
+                textAnchor={steps[i].label === 'SOLD' ? 'start' : 'middle'}
+                fill={steps[i].color} fontFamily="JetBrains Mono, monospace" fontWeight="800" fontSize="13">{price(steps[i].price)}</text>
+            </g>
+          ))}
+          {pts.map((pt, i) => (
+            <text key={`l${i}`} x={pt.x} y="160" textAnchor="middle" fill="#B4B4BE" fontFamily="JetBrains Mono, monospace" fontWeight="700" fontSize="11" letterSpacing="1">{steps[i].label === 'SOLD' ? 'YOU SOLD' : steps[i].label === 'BOUGHT' ? 'YOU BOUGHT' : 'TODAY'}</text>
+          ))}
         </svg>
         <Stats
           items={[
+            madePct !== null
+              ? { label: 'YOUR SALE MADE', value: fmtPct(madePct), tone: madePct >= 0 ? '#3DDC97' : '#FF6A4D' }
+              : { label: 'YOU SOLD AT', value: price(ph.soldAt) },
+            heldPct !== null
+              ? { label: 'HOLDING WOULD BE', value: fmtPct(heldPct), tone: '#C6FF3D' }
+              : { label: 'PRICE TODAY', value: price(now), tone: '#C6FF3D' },
             { label: 'LEFT ON THE TABLE', value: ph.leftOnTableUsd >= 1 ? fmtUsd(ph.leftOnTableUsd) : 'under $1', tone: '#FF6A4D' },
-            { label: 'YOU SOLD AT', value: price(ph.soldAt) },
           ]}
         />
       </Panel>

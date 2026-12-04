@@ -71,7 +71,19 @@ function paper(v: unknown): PaperHands | null {
   if (!isObj(v) || !s(v.address)) return null;
   const multiple = n(v.multiple);
   if (multiple === null || multiple <= 1) return null;
-  return { symbol: s(v.symbol), address: s(v.address)!, soldAt: n0(v.soldAt), multiple, leftOnTableUsd: n0(v.leftOnTableUsd) };
+  const soldAt = n0(v.soldAt);
+  const bought = n(v.boughtAt);
+  const now = n(v.nowAt);
+  return {
+    symbol: s(v.symbol),
+    address: s(v.address)!,
+    boughtAt: bought !== null && bought > 0 ? bought : null,
+    soldAt,
+    // Older saved wraps have no nowAt: it follows from the multiple.
+    nowAt: now !== null && now > 0 ? now : soldAt > 0 ? soldAt * multiple : null,
+    multiple,
+    leftOnTableUsd: n0(v.leftOnTableUsd),
+  };
 }
 
 function fees(v: unknown): Fees | null {

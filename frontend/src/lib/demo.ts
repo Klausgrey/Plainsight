@@ -61,7 +61,7 @@ export const DEMO_WRAP: FullWrap = {
   },
   mostTraded: { symbol: 'POPCAT', address: MINTS.POPCAT, volumeUsd: 9840, tradeCount: 61, pnlUsd: -2310 },
   holdScore: { score: 31, status: 'ok', avgWinnerHoldDays: 2.1, avgLoserHoldDays: 19 },
-  paperHands: { symbol: 'BONK', address: MINTS.BONK, soldAt: 0.0000071, multiple: 4.1, leftOnTableUsd: 1265 },
+  paperHands: { symbol: 'BONK', address: MINTS.BONK, boughtAt: 0.0000048, soldAt: 0.0000071, nowAt: 0.0000291, multiple: 4.1, leftOnTableUsd: 1265 },
   traderType: 'Exit Liquidity Enjoyer',
   verdict: 'COPE',
   winRecord: { wins: 19, sold: 52, pct: 37 },

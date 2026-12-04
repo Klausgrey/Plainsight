@@ -68,7 +68,9 @@ export type HoldStatus = 'ok' | 'no_sells' | 'only_winners' | 'only_losers';
 export interface PaperHands {
   symbol: string | null;
   address: string;
+  boughtAt: number | null; // average 2026 buy price, USD (null: bought before 2026)
   soldAt: number; // average sell price, USD
+  nowAt: number | null; // CoinGecko's price today, USD
   multiple: number; // current price / sell price
   leftOnTableUsd: number;
 }

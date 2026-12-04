@@ -461,7 +461,20 @@ export function soldTokens(trades) {
   return result;
 }
 
-export function computePaperHands(sold, currentPrices, symbolsByAddress) {
+// Average 2026 buy price per token (USD), from the trades themselves.
+export function averageBuyPrices(trades) {
+  const sums = new Map();
+  for (const t of trades) {
+    if (t.kind !== 'buy' || !t.token || !(t.amount > 0) || !(t.priceUsd > 0)) continue;
+    const s = sums.get(t.token) ?? { amount: 0, usd: 0 };
+    s.amount += t.amount;
+    s.usd += t.amount * t.priceUsd;
+    sums.set(t.token, s);
+  }
+  return new Map([...sums].map(([token, s]) => [token, s.usd / s.amount]));
+}
+
+export function computePaperHands(sold, currentPrices, symbolsByAddress, buyPrices = new Map()) {
   let best = null;
   for (const [token, s] of sold) {
     const current = currentPrices[token];
@@ -473,7 +486,9 @@ export function computePaperHands(sold, currentPrices, symbolsByAddress) {
   return {
     symbol: symbolsByAddress.get(best.token) ?? null,
     address: best.token,
+    boughtAt: buyPrices.get(best.token) ?? null, // average 2026 buy price, null if bought before 2026
     soldAt: best.avgSellPriceUsd, // average sell price in USD (kept unrounded: memecoin prices are tiny)
+    nowAt: best.current, // CoinGecko's price today
     multiple: round(best.multiple, 2),
     leftOnTableUsd: round(best.amount * (best.current - best.avgSellPriceUsd)),
   };
@@ -555,7 +570,7 @@ export function buildWrap({ wallet, year, pnl, trades, sold, currentPrices, now,
     mostTraded: computeMostTraded(trades, tokenStats, symbolsByAddress),
     worstToken,
     holdScore,
-    paperHands: computePaperHands(sold, currentPrices, symbolsByAddress),
+    paperHands: computePaperHands(sold, currentPrices, symbolsByAddress, averageBuyPrices(trades)),
     traderType,
     verdict: computeVerdict(pnlTotals.totalUsd),
     winRecord: computeWinRecord(tokenStats),
