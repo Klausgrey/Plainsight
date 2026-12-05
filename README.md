@@ -8,11 +8,11 @@ Plainsight tells you what Solana meme coins did today in short sentences, with e
 
 | Page | Open it |
 | --- | --- |
-| Landing page | [cook-or-cope-frontend.vercel.app](https://cook-or-cope-frontend.vercel.app/) |
-| Dashboard | [cook-or-cope-frontend.vercel.app/app](https://cook-or-cope-frontend.vercel.app/app/) |
-| Cook or Cope | [cook-or-cope-frontend.vercel.app/wrapped](https://cook-or-cope-frontend.vercel.app/wrapped/) |
-| Sample wallet that did well | [/wrapped/?w=demo-cook](https://cook-or-cope-frontend.vercel.app/wrapped/?w=demo-cook) |
-| Sample wallet that did badly | [/wrapped/?w=demo](https://cook-or-cope-frontend.vercel.app/wrapped/?w=demo) |
+| Landing page | [plainsight-eta.vercel.app](https://plainsight-eta.vercel.app/) |
+| Dashboard | [plainsight-eta.vercel.app/app](https://plainsight-eta.vercel.app/app/) |
+| Cook or Cope | [plainsight-eta.vercel.app/wrapped](https://plainsight-eta.vercel.app/wrapped/) |
+| Sample wallet that did well | [/wrapped/?w=demo-cook](https://plainsight-eta.vercel.app/wrapped/?w=demo-cook) |
+| Sample wallet that did badly | [/wrapped/?w=demo](https://plainsight-eta.vercel.app/wrapped/?w=demo) |
 
 You don't need to sign in or connect a wallet, and nothing on the site asks you to buy or sell.
 
@@ -133,7 +133,7 @@ It also works for keyboard and screen-reader users:
 
 These steps go through the whole site in order:
 
-1. Open the [landing page](https://cook-or-cope-frontend.vercel.app/). Press **Read it to me** under "Today, so far".
+1. Open the [landing page](https://plainsight-eta.vercel.app/). Press **Read it to me** under "Today, so far".
 2. In **Make it easy to read first**, pick a font and a background. The whole page changes at once.
 3. Press **See today's market**. Your settings come with you.
 4. On **Movers**, switch between last hour, today, this week and this month.
@@ -195,7 +195,7 @@ Market and wallet data comes from the CoinGecko API (Pro). Network fees come fro
 The site and the backend live in one repository:
 
 ```text
-cook-or-cope/
+plainsight/
 ├── frontend/                  One Vite site, three pages
 │   ├── index.html             Landing page (plain HTML and JS)
 │   ├── app/index.html         Plainsight dashboard (plain HTML and JS)
@@ -216,6 +216,12 @@ The landing page and dashboard are plain HTML and JavaScript on purpose. They lo
 ## Run it locally
 
 You need Node 20 or newer, and a CoinGecko Pro API key for live data.
+
+Clone the repository first:
+
+```bash
+git clone https://github.com/Klausgrey/plainsight.git && cd plainsight
+```
 
 Start the backend in one terminal. Fill in `backend/.env` before the first run.
 
@@ -245,7 +251,7 @@ Set these before you run or deploy:
 | --- | --- | --- |
 | backend | `COINGECKO_API_KEY` | CoinGecko Pro API key. Server only, never logged or sent to the browser. |
 | backend | `DATABASE_URL` | Neon Postgres connection string. It's only a cache: the app works without it, but repeat wallets load slower. |
-| backend | `FRONTEND_URL` | Sites allowed to call the API, comma-separated. For example `https://cook-or-cope-frontend.vercel.app,http://localhost:5173` |
+| backend | `FRONTEND_URL` | Sites allowed to call the API, comma-separated. For example `https://plainsight-eta.vercel.app,http://localhost:5173` |
 | backend | `PORT` | Port to listen on. Render sets it. |
 | backend | `SOLANA_RPC_URL` | Optional. A Solana RPC endpoint for reading fees. Without it, the backend uses the public endpoint with a smaller sample. |
 | frontend | `VITE_API_URL` | The backend's address. Leave it unset locally, and it uses `http://localhost:3000`. On Vercel, set it to the Render URL. |
