@@ -59,7 +59,7 @@ async function find(year) {
   );
 
   const scored = [];
-  let next = 0;
+  let next = 0, failed = 0;
   async function worker() {
     while (next < fresh.length) {
       const c = fresh[next++];
@@ -69,11 +69,13 @@ async function find(year) {
         if (!first || first[0] < yearStart) continue; // it existed before this year
         scored.push({ c, launchedAt: first[0], firstPrice: first[1], peak: c.ath / first[1] });
       } catch {
-        // One coin failing does not stop the rest.
+        failed++; // one coin failing does not stop the rest...
       }
     }
   }
   await Promise.all(Array.from({ length: CONCURRENCY }, worker));
+  // ...but many failing means the winner may be wrong: keep yesterday's answer instead.
+  if (failed > Math.max(2, fresh.length * 0.1)) throw new Error(`coin of the year: ${failed} of ${fresh.length} charts failed`);
   if (!scored.length) return null;
 
   scored.sort((a, b) => b.peak - a.peak);

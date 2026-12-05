@@ -200,7 +200,7 @@ export function fifoMatch(trades) {
   const entry = (token) => {
     if (!byToken.has(token)) {
       byToken.set(token, {
-        queue: [], lots: [], firstBuyAt: null, realizedUsd: 0, unmatchedAmount: 0, unmatchedProceedsUsd: 0,
+        queue: [], lots: [], firstBuyAt: null, realizedUsd: 0, matchedCostUsd: 0, matchedProceedsUsd: 0, unmatchedAmount: 0, unmatchedProceedsUsd: 0,
         buyAmount: 0, buyUsd: 0, sellAmount: 0, sellUsd: 0, sellCount: 0,
       });
     }
@@ -230,6 +230,8 @@ export function fifoMatch(trades) {
         winner: t.priceUsd > lot.priceUsd,
       });
       e.realizedUsd += take * (t.priceUsd - lot.priceUsd);
+      e.matchedCostUsd += take * lot.priceUsd;
+      e.matchedProceedsUsd += take * t.priceUsd;
       lot.amount -= take;
       remaining -= take;
       if (lot.amount <= 1e-12) e.queue.shift();
@@ -265,7 +267,11 @@ export function computeYearTokenStats(fifo, cgTokenStats, currentPrices) {
     let realized = e.realizedUsd;
     let costUsd = e.buyUsd;
     let costAmount = e.buyAmount;
+    // Cost and proceeds of only what was sold: the gain % of a call (a buy-back later doesn't change it).
+    let soldCost = e.matchedCostUsd, soldProceeds = e.matchedProceedsUsd;
     if (e.unmatchedAmount > 0 && fallbackBuy > 0) {
+      soldCost += e.unmatchedAmount * fallbackBuy;
+      soldProceeds += e.unmatchedProceedsUsd;
       realized += e.unmatchedProceedsUsd - e.unmatchedAmount * fallbackBuy;
       costUsd += e.unmatchedAmount * fallbackBuy;
       costAmount += e.unmatchedAmount;
@@ -284,6 +290,8 @@ export function computeYearTokenStats(fifo, cgTokenStats, currentPrices) {
       total_sell_count: e.sellCount,
       average_buy_price_usd: costAmount > 0 ? costUsd / costAmount : null,
       average_sell_price_usd: e.sellAmount > 0 ? e.sellUsd / e.sellAmount : null,
+      sold_cost_usd: soldCost,
+      sold_proceeds_usd: soldProceeds,
     });
   }
   return stats;
@@ -357,6 +365,8 @@ export function computeLadder(realizedUsd) {
 }
 
 const gainPctOf = (s) => {
+  const cost = num(s.sold_cost_usd), proceeds = num(s.sold_proceeds_usd);
+  if (cost > 0 && proceeds > 0) return (proceeds / cost - 1) * 100;
   const buy = num(s.average_buy_price_usd);
   const sell = num(s.average_sell_price_usd);
   return buy > 0 && sell > 0 ? (sell / buy - 1) * 100 : null;
@@ -434,9 +444,8 @@ export function computeWinRecord(tokenStats) {
 }
 
 export function computeWinRate(tokenStats) {
-  const sold = tokenStats.filter((s) => num(s.total_sell_count) > 0);
-  if (!sold.length) return 0;
-  return tokenStats.filter((s) => num(s.realized_pnl_usd) > 0).length / sold.length;
+  const r = computeWinRecord(tokenStats);
+  return r ? r.wins / r.sold : 0;
 }
 
 // ---------- paper hands ----------

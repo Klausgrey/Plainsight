@@ -13,10 +13,10 @@ export interface Badge {
 /** One line under the trader type, in the app's voice. */
 export const TAGLINES: Record<TraderType, string> = {
   'Exit Liquidity Enjoyer': 'Someone had to buy the top. You volunteered.',
-  'Degen Speedrunner': 'Any% run. No pauses, no regrets.',
-  'Certified Chef': 'Cooked, plated, served. Michelin who?',
-  'Bag Holder Supreme': 'Holds through anything. Absolutely anything.',
-  'Vibes Trader': 'Charts are a suggestion. Vibes are the strategy.',
+  'Degen Speedrunner': 'Any% run. You never hit pause.',
+  'Certified Chef': 'Cooked and plated. Michelin who?',
+  'Bag Holder Supreme': 'Holds through anything, and we mean anything.',
+  'Vibes Trader': 'Treats charts as a suggestion and trades on vibes.',
 };
 
 /**
@@ -30,9 +30,9 @@ export function rarity(w: FullWrap): string | null {
   const row = LADDER[i];
   if (row.win) {
     const top = LADDER.slice(0, i + 1).reduce((sum, l) => sum + l.crowdPct, 0);
-    return top <= 50 ? `TOP ${round1(top)}% OF WALLETS` : null;
+    return top <= 50 ? `Top ${round1(top)}% of wallets` : null;
   }
-  return row.crowdPct < 10 ? `1 IN ${fmtInt(Math.round(100 / row.crowdPct))} WALLETS` : null;
+  return row.crowdPct < 10 ? `1 in ${fmtInt(Math.round(100 / row.crowdPct))} wallets` : null;
 }
 
 const round1 = (n: number) => Math.round(n * 10) / 10;
@@ -43,17 +43,17 @@ export function badges(w: FullWrap): Badge[] {
   const best = w.topCalls[0];
   const days = Math.max(1, Math.round((Date.parse(w.dataUntil) - Date.UTC(w.year, 0, 1)) / 86_400_000));
   const all: (Badge | null)[] = [
-    best && best.gainPct >= 1000 ? { id: '10x', label: '10x CLUB', detail: `${tokenName(best)} did ${fmtInt(best.gainPct / 100 + 1)}x` } : null,
-    best && best.gainPct >= 300 && best.gainPct < 1000 ? { id: 'moon', label: 'MOONSHOT', detail: `A ${(best.gainPct / 100 + 1).toFixed(1)}x call` } : null,
-    w.holdScore.score !== null && w.holdScore.score >= 70 ? { id: 'diamond', label: 'DIAMOND HANDS', detail: `Hold score ${w.holdScore.score}` } : null,
-    !w.paperHands && n.sellCount >= 10 ? { id: 'exits', label: 'CLEAN EXITS', detail: 'Nothing ran after you sold' } : null,
-    w.topCalls.length >= 5 ? { id: 'hits', label: 'HIT MAKER', detail: '5 winning calls' } : null,
-    n.tradeCount >= 1000 ? { id: 'speed', label: 'SPEEDRUNNER', detail: `${fmtInt(n.tradeCount / days)} trades a day` } : null,
-    n.volumeUsd >= 100_000 ? { id: 'whale', label: 'VOLUME MERCHANT', detail: '$100K+ traded' } : null,
-    n.tokensTouched >= 50 ? { id: 'collector', label: 'COIN COLLECTOR', detail: `${fmtInt(n.tokensTouched)} coins touched` } : null,
-    n.nightTrades >= 50 ? { id: 'night', label: 'NIGHT SHIFT', detail: `${fmtInt(n.nightTrades)} trades after midnight` } : null,
-    w.verdict === 'COPE' && (n.monthly[11] ?? 0) > 0 ? { id: 'survivor', label: 'STILL STANDING', detail: 'Down, still trading in December' } : null,
-    w.mostTraded ? { id: 'main', label: 'MAIN CHARACTER', detail: tokenName(w.mostTraded) } : null,
+    best && best.gainPct >= 1000 ? { id: '10x', label: '10x club', detail: `${tokenName(best)} did ${fmtInt(best.gainPct / 100 + 1)}x` } : null,
+    best && best.gainPct >= 300 && best.gainPct < 1000 ? { id: 'moon', label: 'Moonshot', detail: `A ${(best.gainPct / 100 + 1).toFixed(1)}x call` } : null,
+    w.holdScore.score !== null && w.holdScore.score >= 70 ? { id: 'diamond', label: 'Diamond hands', detail: `Hold score ${w.holdScore.score}` } : null,
+    !w.paperHands && n.sellCount >= 10 ? { id: 'exits', label: 'Clean exits', detail: 'Nothing ran after you sold' } : null,
+    w.topCalls.length >= 5 ? { id: 'hits', label: 'Hit maker', detail: '5 winning calls' } : null,
+    n.tradeCount >= 1000 ? { id: 'speed', label: 'Speedrunner', detail: `${fmtInt(n.tradeCount / days)} trades a day` } : null,
+    n.volumeUsd >= 100_000 ? { id: 'whale', label: 'Volume merchant', detail: '$100K+ traded' } : null,
+    n.tokensTouched >= 50 ? { id: 'collector', label: 'Coin collector', detail: `${fmtInt(n.tokensTouched)} coins touched` } : null,
+    n.nightTrades >= 50 ? { id: 'night', label: 'Night shift', detail: `${fmtInt(n.nightTrades)} trades after midnight` } : null,
+    w.verdict === 'COPE' && (n.monthly[11] ?? 0) > 0 ? { id: 'survivor', label: 'Still standing', detail: 'Down, still trading in December' } : null,
+    w.mostTraded ? { id: 'main', label: 'Main character', detail: tokenName(w.mostTraded) } : null,
   ];
   return all.filter((b): b is Badge => b !== null).slice(0, 3);
 }

@@ -13,8 +13,6 @@ interface Props {
   address: string | null | undefined;
   symbol: string | null | undefined;
   size?: number;
-  /** A logo URL from the API, if it ever sends one. Wins over the lookup. */
-  src?: string | null;
   ring?: string;
 }
 
@@ -22,9 +20,8 @@ interface Props {
  * A token's logo, or a lettered badge when there is no logo (unknown token, offline,
  * image 404). Always the same size, so layouts never jump.
  */
-export default function TokenLogo({ address, symbol, size = 32, src, ring = '#0B0B0F' }: Props) {
-  const looked = useLogo(src ? null : address);
-  const url = src ?? looked;
+export default function TokenLogo({ address, symbol, size = 32, ring = '#0B0B0F' }: Props) {
+  const url = useLogo(address);
   const [broken, setBroken] = useState<string | null>(null);
   const letters = (symbol || address || '?').replace(/[^A-Za-z0-9]/g, '').slice(0, symbol ? 2 : 1).toUpperCase() || '?';
   const bg = BADGE_COLORS[hash(address || symbol || '') % BADGE_COLORS.length];

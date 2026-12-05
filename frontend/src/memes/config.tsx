@@ -31,8 +31,8 @@ export interface MemeDef {
 
 // Fortunes by the hour the wallet trades most (viewer's local time). One per part of the day.
 const SLOTS: { id: string; from: number; to: number; title: string; fortune: string }[] = [
-  { id: 'night', from: 0, to: 5, title: 'Night owl. Certified.', fortune: 'Old trader superstition: nothing good gets bought after midnight.' },
-  { id: 'morning', from: 5, to: 12, title: 'Early bird energy.', fortune: 'There is a theory that people who trade in the morning get luckier.' },
+  { id: 'night', from: 0, to: 5, title: 'Certified night owl.', fortune: 'Old trader superstition: nothing good gets bought after midnight.' },
+  { id: 'morning', from: 5, to: 12, title: 'Early bird energy.', fortune: 'Some traders swear morning trades are luckier.' },
   { id: 'afternoon', from: 12, to: 18, title: 'Lunch break trader.', fortune: 'Legend says the best calls are made on a lunch break.' },
   { id: 'evening', from: 18, to: 24, title: 'After-hours operator.', fortune: 'Ancient wisdom: the best trade after dark is the one you did not make.' },
 ];

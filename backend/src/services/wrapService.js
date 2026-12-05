@@ -14,13 +14,21 @@ const HOUR_MS = 60 * 60 * 1000;
 
 // Concurrent requests for the same wallet share one build instead of each hitting CoinGecko.
 const inFlight = new Map();
+// A build can take many CoinGecko calls and a lot of memory: only a few run at once.
+const MAX_BUILDS = 3;
+// The database is only a cache: if it is down, wraps still get built and served.
+const cacheRead = (wallet, year) => getFreshWrap(wallet, year, CACHE_HOURS).catch((e) => { console.error('cache read failed:', e.message); return null; });
+const cacheWrite = (wallet, year, wrap, n) => upsertWrap(wallet, year, wrap, n).catch((e) => console.error('cache write failed:', e.message));
 
 export async function getWrap(wallet, year = WRAP_YEAR) {
-  const cached = await getFreshWrap(wallet, year, CACHE_HOURS);
+  const cached = await cacheRead(wallet, year);
   if (cached) return { ...cached, cached: true };
 
   const key = `${wallet}:${year}`;
   if (!inFlight.has(key)) {
+    if (inFlight.size >= MAX_BUILDS) {
+      throw Object.assign(new Error('Lots of people are making their Wrapped right now. Try again in a minute.'), { status: 503 });
+    }
     inFlight.set(key, buildAndStore(wallet, year).finally(() => inFlight.delete(key)));
   }
   const fresh = await inFlight.get(key);
@@ -37,7 +45,7 @@ async function buildAndStore(wallet, year) {
   if (dataUntil <= yearStart) {
     // Too early in the year for any settled trades.
     const wrap = emptyWrap({ wallet, year, now, dataUntil: yearStart });
-    await upsertWrap(wallet, year, wrap, 0);
+    await cacheWrite(wallet, year, wrap, 0);
     return wrap;
   }
 
@@ -68,7 +76,7 @@ async function buildAndStore(wallet, year) {
     // Logos for every coin the story shows, from CoinGecko's tokens/multi, in one round trip.
     wrap.logos = await fetchTokenLogos(shownTokens(wrap)).catch(() => ({}));
   }
-  await upsertWrap(wallet, year, wrap, trades.length);
+  await cacheWrite(wallet, year, wrap, trades.length);
   return wrap;
 }
 

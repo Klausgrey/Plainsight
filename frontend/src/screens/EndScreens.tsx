@@ -3,7 +3,7 @@ import { toPng } from 'html-to-image';
 import type { FullWrap, Wrap } from '../types';
 import TokenLogo from '../tokens/TokenLogo';
 import { fetchWrap, SOLANA_ADDRESS, WrapError } from '../lib/api';
-import { extractAddress } from '../lib/normalize';
+import { extractAddress, looksLikePrivateKey, PRIVATE_KEY_WARNING } from '../lib/normalize';
 import { fmtInt, fmtPct, fmtUsd, shortAddress, tokenName } from '../lib/format';
 import { badges, rarity, TAGLINES } from '../lib/badges';
 
@@ -60,7 +60,7 @@ export function VerdictScreen({ w }: { w: FullWrap }) {
   // A link straight into this wallet's wrap: anyone who opens it sees the same story.
   const [copied, setCopied] = useState(false);
   async function copyLink() {
-    const url = `${location.origin}/?w=${encodeURIComponent(w.wallet)}`;
+    const url = `${location.origin}/wrapped/?w=${encodeURIComponent(w.wallet)}`;
     try {
       await navigator.clipboard.writeText(url);
     } catch {
@@ -88,7 +88,7 @@ export function VerdictScreen({ w }: { w: FullWrap }) {
       const blob = await (await fetch(dataUrl)).blob();
       const file = new File([blob], `cook-or-cope-${w.year}.png`, { type: 'image/png' });
       const brag = best ? ` Best call: ${tokenName(best)} ${fmtPct(best.gainPct)}.` : '';
-      const text = `I got ${w.verdict} on Cook or Cope ${w.year}: ${w.traderType}.${brag} Get yours: ${location.origin}`;
+      const text = `I got ${w.verdict} on Cook or Cope ${w.year}: ${w.traderType}.${brag} Get yours: ${location.origin}/wrapped/`;
       if (navigator.canShare?.({ files: [file] })) {
         await navigator.share({ files: [file], text });
         setSharing(null);
@@ -101,29 +101,29 @@ export function VerdictScreen({ w }: { w: FullWrap }) {
       }
     } catch (err) {
       if ((err as Error)?.name === 'AbortError') setSharing(null);
-      else setSharing('Could not make the card. A screenshot works too.');
+      else setSharing("Couldn't make the card. A screenshot works too.");
     }
   }
 
   // The hero: the best call is always a flex. No best call, then the sheer trade count.
   const hero = best
-    ? { label: `BEST CALL · ${tokenName(best).toUpperCase()}`, value: Math.round(best.gainPct), prefix: '+', suffix: '%', logo: best }
-    : { label: `TRADES IN ${w.year}`, value: n.tradeCount, prefix: '', suffix: '', logo: null };
+    ? { label: `Best call · ${tokenName(best)}`, value: Math.round(best.gainPct), prefix: '+', suffix: '%', logo: best }
+    : { label: `Trades in ${w.year}`, value: n.tradeCount, prefix: '', suffix: '', logo: null };
 
   // Three supporting stats. Money only when they choose to show it.
   const stats: { label: string; value: string; tone?: string }[] = [
-    best ? { label: 'TRADES', value: `${fmtInt(n.tradeCount)}` } : { label: 'PER DAY', value: (n.tradeCount / days).toFixed(n.tradeCount / days >= 10 ? 0 : 1) },
-    { label: 'COINS', value: fmtInt(n.tokensTouched) },
+    best ? { label: 'Trades', value: `${fmtInt(n.tradeCount)}` } : { label: 'Per day', value: (n.tradeCount / days).toFixed(n.tradeCount / days >= 10 ? 0 : 1) },
+    { label: 'Coins', value: fmtInt(n.tokensTouched) },
     usd
-      ? { label: 'YEAR PNL', value: fmtUsd(w.pnl.totalUsd, { signed: true }), tone: w.pnl.totalUsd >= 0 ? '#3DDC97' : '#FF6A4D' }
+      ? { label: 'Year PnL', value: fmtUsd(w.pnl.totalUsd, { signed: true }), tone: w.pnl.totalUsd >= 0 ? '#3DDC97' : '#FF6A4D' }
       : w.winRecord
-        ? { label: 'WIN RATE', value: `${w.winRecord.pct}%` }
-        : { label: 'DAYS ACTIVE', value: fmtInt(n.activeDays) },
+        ? { label: 'Win rate', value: `${w.winRecord.pct}%` }
+        : { label: 'Days active', value: fmtInt(n.activeDays) },
   ];
 
   return (
     <>
-      <p data-fx="sweep" className="kicker" style={{ color: '#9A9AA6' }}>THE VERDICT</p>
+      <p data-fx="sweep" className="kicker" style={{ color: '#9A9AA6' }}>The verdict</p>
 
       {/* The flip turns this plain wrapper. Turning the card itself (rounded clip plus a big
           gradient) makes the browser repaint it every frame, which stalls mid-spin. */}
@@ -132,7 +132,7 @@ export function VerdictScreen({ w }: { w: FullWrap }) {
       <div data-fx="flip" data-at="0.1" className="sc-flip">
       <div ref={cardRef} className={`sc ${cook ? 'sc-cook' : 'sc-cope'}`} aria-label={`Share card: ${w.verdict}, ${w.traderType}`}>
         <div className="sc-top">
-          <span>COOK OR COPE ’{String(w.year).slice(2)}</span>
+          <span>Cook or Cope ’{String(w.year).slice(2)}</span>
           <span>{shortAddress(w.wallet)}</span>
         </div>
 
@@ -184,7 +184,7 @@ export function VerdictScreen({ w }: { w: FullWrap }) {
         <span className="switch" data-on={usd}><span /></span>
       </button>
       <button data-fx="up" data-at="<0.05" data-loop="pulse" type="button" className="btn-share" onClick={share} disabled={sharing === 'Making your card...'}>
-        {sharing === 'Making your card...' ? 'Plating it up...' : 'Share your card'}
+        {sharing === 'Making your card...' ? 'Plating it up…' : 'Share your card'}
       </button>
       {sharing && sharing !== 'Making your card...' && <p role="status" style={{ margin: 0, textAlign: 'center', fontSize: 12, color: '#D6D6DC' }}>{sharing}</p>}
       <div data-fx="up" data-at="<0.05" className="end-row">
@@ -216,10 +216,10 @@ function compare(a: FullWrap, b: FullWrap): Row[] {
   const ha = hold(a);
   const hb = hold(b);
   return [
-    { label: 'YEAR PNL', you: fmtUsd(a.pnl.totalUsd, { signed: true }), them: fmtUsd(b.pnl.totalUsd, { signed: true }), winner: pick(a.pnl.totalUsd, b.pnl.totalUsd) },
-    { label: 'BEST CALL', you: a.topCalls[0] ? fmtPct(best(a)) : 'none', them: b.topCalls[0] ? fmtPct(best(b)) : 'none', winner: pick(best(a), best(b)) },
-    { label: 'HOLD SCORE', you: ha === null ? 'n/a' : String(ha), them: hb === null ? 'n/a' : String(hb), winner: ha === null || hb === null ? 'tie' : pick(ha, hb) },
-    { label: 'LEFT ON TABLE', you: fmtUsd(left(a)), them: fmtUsd(left(b)), winner: pick(left(a), left(b), false) },
+    { label: 'Year PnL', you: fmtUsd(a.pnl.totalUsd, { signed: true }), them: fmtUsd(b.pnl.totalUsd, { signed: true }), winner: pick(a.pnl.totalUsd, b.pnl.totalUsd) },
+    { label: 'Best call', you: a.topCalls[0] ? fmtPct(best(a)) : 'none', them: b.topCalls[0] ? fmtPct(best(b)) : 'none', winner: pick(best(a), best(b)) },
+    { label: 'Hold score', you: ha === null ? 'n/a' : String(ha), them: hb === null ? 'n/a' : String(hb), winner: ha === null || hb === null ? 'tie' : pick(ha, hb) },
+    { label: 'Left on table', you: fmtUsd(left(a)), them: fmtUsd(left(b)), winner: pick(left(a), left(b), false) },
   ];
 }
 
@@ -231,6 +231,11 @@ export function DuelScreen({ w }: { w: FullWrap }) {
 
   async function submit(e: FormEvent) {
     e.preventDefault();
+    // Checked first: a private key is never sent, and is cleared from the field.
+    if (looksLikePrivateKey(input)) {
+      setInput('');
+      return setError(PRIVATE_KEY_WARNING);
+    }
     const address = w.wallet === 'demo' && !input.trim() ? 'demo-friend' : extractAddress(input);
     if (!address) return setError("Paste your friend's wallet address.");
     if (address === w.wallet) return setError("That's your own wallet. Find a friend.");
@@ -249,15 +254,15 @@ export function DuelScreen({ w }: { w: FullWrap }) {
   if (!friend) {
     return (
       <form onSubmit={submit} noValidate style={{ display: 'contents' }}>
-        <p data-fx="sweep" className="kicker">DUEL MODE</p>
+        <p data-fx="sweep" className="kicker">Duel mode</p>
         <h1 data-fx="slam" className="display" style={{ margin: 0, fontSize: 40, lineHeight: 1.05 }}>Think your friend did worse?</h1>
         <p data-fx="up" className="body">Paste their wallet. Four rounds: PnL, best call, hold score, money left on the table.</p>
         <div data-fx="up" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-          <label htmlFor="duel-wallet" style={{ fontSize: 12, letterSpacing: '.08em' }}>FRIEND'S WALLET</label>
+          <label htmlFor="duel-wallet" style={{ fontSize: 12, letterSpacing: '.08em' }}>Friend's wallet</label>
           <input id="duel-wallet" className="wallet-input" value={input} onChange={(e) => setInput(e.target.value)} placeholder={w.wallet === 'demo' ? 'Leave empty for a sample friend' : '7xKX...Gp9a'} autoComplete="off" spellCheck={false} maxLength={200} disabled={busy} aria-invalid={!!error} />
           {error && <p role="alert" style={{ margin: 0, fontSize: 13, fontWeight: 700 }}>{error}</p>}
         </div>
-        <button data-fx="up" type="submit" className="btn-solid" disabled={busy}>{busy ? 'Scanning their bags...' : 'Start the duel'}</button>
+        <button data-fx="up" type="submit" className="btn-solid" disabled={busy}>{busy ? 'Scanning their bags…' : 'Start the duel'}</button>
       </form>
     );
   }
@@ -265,8 +270,8 @@ export function DuelScreen({ w }: { w: FullWrap }) {
   if (friend.empty) {
     return (
       <>
-        <p data-fx="sweep" className="kicker">DUEL MODE</p>
-        <p data-fx="slam" className="display" style={{ margin: 0, fontSize: 40, lineHeight: 1.05 }}>WIN BY FORFEIT</p>
+        <p data-fx="sweep" className="kicker">Duel mode</p>
+        <p data-fx="slam" className="display" style={{ margin: 0, fontSize: 40, lineHeight: 1.05 }}>Win by forfeit</p>
         <p data-fx="up" className="body">{shortAddress(friend.wallet)} made no trades in {friend.year}. You can't lose to someone who never played.</p>
         <button type="button" className="btn-solid" onClick={() => setFriend(null)}>Try another wallet</button>
       </>
@@ -276,20 +281,20 @@ export function DuelScreen({ w }: { w: FullWrap }) {
   const rows = compare(w, friend as FullWrap);
   const youWins = rows.filter((r) => r.winner === 'you').length;
   const themWins = rows.filter((r) => r.winner === 'them').length;
-  const title = youWins > themWins ? `YOU WIN ${youWins}–${themWins}` : youWins < themWins ? `YOU LOSE ${youWins}–${themWins}` : `DRAW ${youWins}–${themWins}`;
+  const title = youWins > themWins ? `You win ${youWins} to ${themWins}` : youWins < themWins ? `You lose ${youWins} to ${themWins}` : `Draw, ${youWins} to ${themWins}`;
   const pill = (text: string, won: boolean, color: string) => (
     <span data-fx={won ? 'pop' : undefined} className="duel-pill" style={won ? { background: color, color: '#0B0B0F', fontWeight: 700, border: 'none' } : undefined}>{text}</span>
   );
   return (
     <>
-      <p data-fx="sweep" className="kicker">DUEL MODE</p>
+      <p data-fx="sweep" className="kicker">Duel mode</p>
       <div className="grid2" style={{ gap: 12 }}>
         <div data-fx="left" style={{ background: '#0B0B0F', borderRadius: 18, padding: 14, display: 'flex', flexDirection: 'column', gap: 4 }}>
-          <span style={{ fontSize: 11, color: '#C6FF3D' }}>YOU</span>
+          <span style={{ fontSize: 11, color: '#C6FF3D' }}>You</span>
           <span className="display" style={{ fontSize: 15 }}>{w.traderType}</span>
         </div>
         <div data-fx="right" data-at="<" style={{ background: '#FF4D2E', color: '#0B0B0F', borderRadius: 18, padding: 14, display: 'flex', flexDirection: 'column', gap: 4 }}>
-          <span style={{ fontSize: 11 }}>{shortAddress(friend.wallet).toUpperCase()}</span>
+          <span style={{ fontSize: 11 }}>{shortAddress(friend.wallet)}</span>
           <span className="display" style={{ fontSize: 15 }}>{friend.traderType ?? 'Mystery Trader'}</span>
         </div>
       </div>
@@ -301,7 +306,7 @@ export function DuelScreen({ w }: { w: FullWrap }) {
         </div>
       ))}
       <p data-fx="slam" className="display" style={{ margin: '6px 0 0', alignSelf: 'center', fontSize: 36, lineHeight: 1 }}>{title}</p>
-      <p data-fx="up" style={{ margin: 0, textAlign: 'center', fontSize: 14 }}>Loser buys suya. Those are the rules.</p>
+      <p data-fx="up" style={{ margin: 0, textAlign: 'center', fontSize: 14 }}>Loser buys suya.</p>
       <button type="button" className="btn-link" onClick={() => setFriend(null)}>Duel someone else</button>
     </>
   );

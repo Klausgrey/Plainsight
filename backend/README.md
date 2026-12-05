@@ -1,6 +1,6 @@
-# Cook or Cope — backend
+# Plainsight backend
 
-Solana wallet year in review (2026). Express 5 + PostgreSQL (Neon). Data by CoinGecko API.
+The API behind Plainsight: today's Solana meme coin market for the dashboard, and the Cook or Cope 2026 Wrapped story for a wallet. Express 5, PostgreSQL (Neon) as a cache. Data by CoinGecko API.
 
 ## Setup
 
@@ -42,7 +42,16 @@ npm run samples -- <solana-wallet-address>
 Full response reference and missing-data guidance for the frontend: [docs/API.md](docs/API.md).
 
 ### `GET /api/health`
+`200 { "status": "ok" }`. The database is only a cache, so health never depends on it.
+
+### `GET /api/health/db`
 `200 { "status": "ok", "db": "ok" }`, or `503` with `"db": "down"` if Postgres is unreachable.
+
+### `GET /api/snapshot`
+Today's Solana meme coin market for the Plainsight dashboard and landing page: coins, theme groups, launchpads, new, graduated and trending pools. About 22 CoinGecko calls, so it is cached and refreshed only on request when over 5 minutes old. `Cache-Control: public, max-age=60`.
+
+### `POST /api/font-request`
+Plain-text body, a font name (2 to 40 letters, numbers, spaces or dashes). Logged only. Origin must be in `FRONTEND_URL`; 10 per hour per IP.
 
 ### `GET /api/wrap/:address`
 - `400 { error }`: not a base58 Solana address (32 to 44 characters).

@@ -9,7 +9,7 @@ const limiter = rateLimit({
   limit: 20,
   standardHeaders: 'draft-7',
   legacyHeaders: false,
-  message: { error: 'Too many requests, try again in a few minutes' },
+  message: { error: 'Too many requests. Try again in a few minutes.' },
 });
 
 const router = Router();

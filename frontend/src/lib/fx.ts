@@ -1,6 +1,6 @@
 // The design's motion system: mark elements with data-fx="up|left|right|slam|pop|flip|growx|
-// popkids|upkids|growykids|draw|stamp|count|burst|cycle" (plus optional data-at, data-dur,
-// data-ease) and data-loop="flicker|spin|tape|dots". enterScreen() builds one GSAP timeline
+// popkids|upkids|growykids|draw|stamp|count|burst|chars|sweep|shine" (plus optional data-at,
+// data-dur, data-ease) and data-loop="flicker|pulse|dots". enterScreen() builds one GSAP timeline
 // from those marks, in document order.
 import gsap from 'gsap';
 import { fmtInt } from './format';
@@ -17,8 +17,6 @@ type Fmt = (v: number) => string;
 const FORMATS: Record<string, Fmt> = {
   int: (v) => fmtInt(v),
   usd: (v) => `${v < 0 ? '-' : ''}$${fmtInt(Math.abs(v))}`,
-  pct: (v) => fmtInt(v),
-  usds: (v) => `${v < 0 ? '-' : '+'}$${fmtInt(Math.abs(v))}`,
 };
 
 // Runs inside a gsap.context, so kill() reverts every inline style it set. That keeps
@@ -88,14 +86,15 @@ function build(scr: HTMLElement, footer?: HTMLElement | null) {
         const c = { v: 0 };
         // Equal-width digits, and the box is sized by an invisible copy of the final value,
         // so the number never shudders or pushes the text next to it while it counts.
+        // That copy is what screen readers read: opacity keeps it in the accessibility tree
+        // (aria-label on a span is ignored by most of them). The counting digits are hidden.
         const final = fmt(to);
-        el.setAttribute('aria-label', final);
         el.style.display = 'inline-grid';
         el.style.fontVariantNumeric = 'tabular-nums';
         el.innerHTML = '';
         const ghost = document.createElement('span');
         ghost.textContent = final;
-        ghost.style.cssText = 'grid-area:1/1;visibility:hidden';
+        ghost.style.cssText = 'grid-area:1/1;opacity:0';
         const live = document.createElement('span');
         live.style.cssText = 'grid-area:1/1';
         live.setAttribute('aria-hidden', 'true');
@@ -127,44 +126,17 @@ function build(scr: HTMLElement, footer?: HTMLElement | null) {
         // Revealed left to right, like a highlighter.
         tl.fromTo(el, { clipPath: 'inset(0 100% 0 0)' }, o({ clipPath: 'inset(0 0% 0 0)', duration: 0.7, ease: 'power3.inOut' }), pos);
         break;
-      case 'zoomin': {
-        // A picture that starts filling the screen and lands in its spot.
-        const sub = gsap.timeline();
-        sub.set(el, { scale: 7, autoAlpha: 0, transformOrigin: '50% 50%' });
-        sub.to(el, {
-          keyframes: [
-            { scale: 0.86, autoAlpha: 1, duration: 0.5, ease: 'power4.out' },
-            { scale: 1.08, duration: 0.16, ease: 'power1.out' },
-            { scale: 1, duration: 0.22, ease: 'back.out(3)' },
-          ],
-        });
-        tl.add(sub, pos);
-        break;
-      }
       case 'shine':
         // A gloss sweeps across the card once everything has landed: the "it's done, look" beat.
         tl.fromTo(el, { xPercent: -200, autoAlpha: 1 }, o({ xPercent: 420, duration: 0.9, ease: 'power2.inOut' }), pos);
         tl.set(el, { autoAlpha: 0 });
         break;
-      case 'cycle': {
-        const kids = Array.from(el.children);
-        gsap.set(kids, { autoAlpha: 0 });
-        const cyc = gsap.timeline({ repeat: -1 });
-        kids.forEach((c) => {
-          cyc.fromTo(c, { autoAlpha: 0, y: 12 }, { autoAlpha: 1, y: 0, duration: 0.25 });
-          cyc.to(c, { autoAlpha: 0, y: -10, duration: 0.2 }, '+=1.6');
-        });
-        loops.push(cyc);
-        break;
-      }
     }
   });
 
   scr.querySelectorAll<HTMLElement>('[data-loop]').forEach((el) => {
     const l = el.dataset.loop;
     if (l === 'flicker') loops.push(gsap.to(el, { scaleY: 1.15, scaleX: 0.92, rotation: 4, transformOrigin: '50% 100%', duration: 0.4, repeat: -1, yoyo: true, ease: 'sine.inOut' }));
-    if (l === 'spin') loops.push(gsap.to(el, { rotation: 360, transformOrigin: '50% 50%', duration: 1, repeat: -1, ease: 'none' }));
-    if (l === 'tape') loops.push(gsap.to(el, { xPercent: -50, duration: 9, repeat: -1, ease: 'none' }));
     // A soft ring that keeps pulling the eye to the main action, starting after the reveal.
     if (l === 'pulse') loops.push(gsap.fromTo(el, { boxShadow: '0 0 0 0 rgba(198,255,61,.55)' }, { boxShadow: '0 0 0 14px rgba(198,255,61,0)', duration: 1.4, repeat: -1, ease: 'power1.out', delay: 3.2 }));
     if (l === 'dots') loops.push(gsap.to(el.children, { y: -12, duration: 0.3, repeat: -1, yoyo: true, stagger: 0.15, ease: 'sine.inOut' }));
@@ -197,11 +169,14 @@ export function exitScreen(scr: HTMLElement | null, onDone: () => void) {
 /**
  * Wraps every letter of an element in its own span (words stay together so lines
  * still wrap). Runs once per element; nested spans and their colours are kept.
+ * The letters are hidden from screen readers, so a hidden plain-text copy is added for
+ * them (aria-label on a div, span or p is ignored by most screen readers).
  */
 function splitChars(root: HTMLElement): HTMLElement[] {
   if (root.dataset.split !== '1') {
     root.dataset.split = '1';
-    if (!root.getAttribute('aria-label')) root.setAttribute('aria-label', root.textContent?.replace(/\s+/g, ' ').trim() ?? '');
+    // innerText keeps the gaps between flex items ("It gets worse."); textContent drops them.
+    const text = (root.innerText || root.textContent || '').replace(/\s+/g, ' ').trim();
     const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
     const nodes: Text[] = [];
     while (walker.nextNode()) nodes.push(walker.currentNode as Text);
@@ -227,6 +202,12 @@ function splitChars(root: HTMLElement): HTMLElement[] {
         frag.appendChild(word);
       }
       node.replaceWith(frag);
+    }
+    if (text && !root.getAttribute('aria-label')) {
+      const sr = document.createElement('span');
+      sr.className = 'sr-only';
+      sr.textContent = text;
+      root.append(sr);
     }
   }
   return Array.from(root.querySelectorAll<HTMLElement>('[data-char]'));

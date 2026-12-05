@@ -4,7 +4,7 @@ import { buildStory, type Screen } from './story';
 import { Intro } from './screens/StartScreens';
 import Reveal from './screens/Reveal';
 import { checkHealth, fetchWrap, SOLANA_ADDRESS, WrapError, type ServerHealth } from './lib/api';
-import { extractAddress } from './lib/normalize';
+import { extractAddress, looksLikePrivateKey, PRIVATE_KEY_WARNING } from './lib/normalize';
 import gsap from 'gsap';
 import { toPng } from 'html-to-image';
 import { enterScreen, exitScreen, reducedMotion } from './lib/fx';
@@ -58,13 +58,20 @@ export default function App() {
     return { x: r.left + r.width / 2, y: r.top + r.height / 2, rect: r, color: getComputedStyle(b).backgroundColor };
   };
 
-  const start = useCallback(async (raw: string) => {
+  /** `gesture`: false when started from a ?w= link on load, so no sound starts by itself. */
+  const start = useCallback(async (raw: string, gesture = true) => {
+    // Checked before anything else: a private key is never sent, put in the URL or left on screen.
+    if (looksLikePrivateKey(raw)) {
+      setInput('');
+      if (location.search) history.replaceState(null, '', location.pathname);
+      return setError(PRIVATE_KEY_WARNING);
+    }
     const address = extractAddress(raw);
     if (!address) return setError('Paste a Solana wallet address first.');
     if (!isDemo(address) && !SOLANA_ADDRESS.test(address)) {
       return setError(
         /^0x[0-9a-f]{40}$/i.test(address)
-          ? 'That is an Ethereum address. We only read Solana wallets for now.'
+          ? "That's an Ethereum address. We only read Solana wallets for now."
           : "That doesn't look like a Solana wallet address. It should be 32 to 44 letters and numbers.",
       );
     }
@@ -76,7 +83,9 @@ export default function App() {
     abortRef.current = ctrl;
     setLoading(true);
     setSlow(false);
-    startMusic(); // the Cook me press is the user gesture browsers need for sound
+    // The last wallet's wrap must not be shown for this one, even if this lookup fails.
+    setWrap(null);
+    if (gesture) startMusic(); // the Cook me press is the user gesture browsers need for sound
     go(1, buttonOrigin());
     const slowTimer = setTimeout(() => setSlow(true), SLOW_MS);
     try {
@@ -88,7 +97,14 @@ export default function App() {
     } catch (err) {
       if (ctrl.signal.aborted) return;
       setError(err instanceof WrapError ? err.message : 'Something went wrong. Try again.');
-      go(0);
+      // A fast failure (rate limit, server down) can land while the move to the scanning
+      // screen is still playing, and go() ignores calls until it ends. Wait, then go back.
+      const home = () => {
+        if (abortRef.current !== ctrl) return; // a newer lookup took over
+        if (busy.current) requestAnimationFrame(home);
+        else go(0);
+      };
+      home();
     } finally {
       clearTimeout(slowTimer);
       if (abortRef.current === ctrl) setLoading(false);
@@ -110,20 +126,19 @@ export default function App() {
     return () => ctrl.abort();
   }, []);
 
-  // Ask for music as soon as the app opens. A browser may hold it until the first tap;
-  // the toggle then says "Tap for sound" so nobody wonders where it went.
-  useEffect(() => { startMusic(); }, []);
+  // Music waits to be asked for (Cook me, or the sound button): it never starts on load,
+  // so a screen reader user's first key press does not start a beat over their speech.
 
   // ?w=<address> opens straight into a wallet (shared links, ?w=demo).
   useEffect(() => {
     const w = new URLSearchParams(location.search).get('w');
-    if (w) start(w);
+    if (w) start(w, false);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const screens: Screen[] = useMemo(() => {
     const intro: Screen = {
-      id: 'intro', bg: '#0B0B0F', light: true, marquee: 'COOK OR COPE', next: loading ? 'Cooking...' : 'Cook me', btn: { bg: '#C6FF3D', fg: '#0B0B0F' },
+      id: 'intro', bg: '#0B0B0F', light: true, marquee: 'Cook or Cope', next: loading ? 'Cooking…' : 'Cook me', btn: { bg: '#C6FF3D', fg: '#0B0B0F' },
       node: <Intro value={input} onChange={(v) => { setInput(v); setError(null); }} onSubmit={() => start(input)} onConnect={(a) => { setInput(a); setError(null); start(a); }} error={error} busy={loading} health={health} />,
     };
     // The scanning step is the full-screen Reveal, drawn over the stage below.
@@ -169,10 +184,12 @@ export default function App() {
   };
 
   // Enter animation for each new screen; interstitials then move on by themselves.
+  // With reduced motion they wait for Next instead: everything shows at once there, so a
+  // timer would leave only seconds to read.
   useLayoutEffect(() => {
     if (!scrRef.current) return;
     const fx = enterScreen(scrRef.current, footRef.current);
-    if (cur.auto) fx.tl.call(() => go(i + 1), [], '+=1.4');
+    if (cur.auto && !reducedMotion()) fx.tl.call(() => go(i + 1), [], '+=2.5');
     // The current segment fills as the screen plays out: honest progress, not a fake timer.
     const extras: gsap.core.Animation[] = [];
     const seg = stageRef.current?.querySelector<HTMLElement>('.seg-now');
@@ -244,9 +261,24 @@ export default function App() {
       onPointerCancel={() => { swipe.current = null; }}
     >
       {cur.marquee && <BgType key={cur.id} text={cur.marquee} />}
-      <MusicToggle />
-      {i >= storyStart && !cur.auto && cur.id !== 'verdict' && (
-        <SaveSlide key={`save-${cur.id}`} target={scrRef} bg={cur.bg} name={`cook-or-cope-${cur.id}`} wallet={wrap?.wallet ?? ''} />
+      {/* Save and sound share one row, so when the sound button widens to "Tap for sound" it pushes Save along instead of covering it. */}
+      <div className="top-tools">
+        {i >= storyStart && !cur.auto && cur.id !== 'verdict' && (
+          <SaveSlide key={`save-${cur.id}`} target={scrRef} bg={cur.bg} name={`cook-or-cope-${cur.id}`} wallet={wrap?.wallet ?? ''} />
+        )}
+        <MusicToggle />
+      </div>
+      {i === 0 && (
+        <a className="home-link" href="/app/">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6" /></svg>
+          <svg width="20" height="20" viewBox="0 0 40 40" aria-hidden="true">
+            <rect width="40" height="40" rx="11" fill="#FCFBF8" />
+            <rect x="9" y="10.5" width="15" height="3.6" rx="1.8" fill="#A9A29A" />
+            <rect x="6" y="17" width="28" height="6" rx="3" fill="#F2C94C" />
+            <rect x="9" y="25.9" width="20" height="3.6" rx="1.8" fill="#A9A29A" />
+          </svg>
+          <span>Plainsight</span>
+        </a>
       )}
       {segPos >= 0 && (
         <div className="segs" aria-hidden="true">
@@ -334,7 +366,7 @@ function MusicToggle() {
   const on = state === 'on';
   if (state === 'blocked') {
     return (
-      <button type="button" className="music-toggle music-blocked" aria-label="Tap to turn on sound" onClick={() => startMusic()}>
+      <button type="button" className="music-toggle music-blocked" onClick={() => startMusic()}>
         <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M9 18V5l12-2v13" stroke="currentColor" strokeWidth="2" fill="none" /><circle cx="6" cy="18" r="3" /><circle cx="18" cy="16" r="3" /></svg>
         <span>Tap for sound</span>
       </button>
@@ -364,7 +396,12 @@ function SaveSlide({ target, bg, name, wallet }: { target: React.RefObject<HTMLE
     const brand = document.createElement('div');
     brand.className = 'slide-brand';
     const short = wallet.length > 12 ? `${wallet.slice(0, 4)}...${wallet.slice(-4)}` : wallet;
-    brand.innerHTML = `<b>COOK OR COPE</b><span>${short ? `${short} · ` : ''}Data by CoinGecko API</span>`;
+    // Built as text nodes, never as HTML: the wallet string comes from outside.
+    const title = document.createElement('b');
+    title.textContent = 'Cook or Cope';
+    const credit = document.createElement('span');
+    credit.textContent = `${short ? `${short} · ` : ''}Data by CoinGecko API`;
+    brand.append(title, credit);
     el.appendChild(brand);
     const render = (skipImages: boolean) =>
       toPng(el, {
@@ -392,13 +429,15 @@ function SaveSlide({ target, bg, name, wallet }: { target: React.RefObject<HTMLE
       setTimeout(() => setState('idle'), 2200);
     }
   }
-  const label = state === 'busy' ? 'Saving...' : state === 'done' ? 'Saved' : state === 'failed' ? 'Try a screenshot' : 'Save slide';
+  const label = state === 'busy' ? 'Saving…' : state === 'done' ? 'Saved' : state === 'failed' ? 'Try a screenshot' : 'Save slide';
   return (
-    <button type="button" className="save-slide" onClick={save} disabled={state === 'busy'} aria-label="Save this slide as a picture">
+    // No aria-label: the visible words are the name, so "Saving...", "Saved" and
+    // "Try a screenshot" are read out as they change.
+    <button type="button" className="save-slide" onClick={save} disabled={state === 'busy'}>
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
         {state === 'done' ? <path d="M5 12l5 5L19 7" /> : <><path d="M12 4v11" /><path d="M7 10l5 5 5-5" /><path d="M5 20h14" /></>}
       </svg>
-      <span>{label}</span>
+      <span aria-live="polite">{label}</span>
     </button>
   );
 }

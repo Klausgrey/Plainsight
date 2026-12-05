@@ -1,51 +1,73 @@
-# Cook or Cope: Solana Wrapped 2026
+# Plainsight frontend
 
-Paste a Solana wallet and get your year of meme-coin trading as a swipeable story: what you traded, what you made or lost, your best calls, what fees cost you, Solana's coin of the year, and a verdict card to share. Written for people new to crypto: plain words, no jargon.
+One Vite site with three pages. The overview, the reading features and the deploy steps are in the [main README](../README.md).
 
-Live: https://cook-or-cope-frontend.vercel.app
+| Path | File | What it is | Built with |
+| --- | --- | --- | --- |
+| `/` | `index.html` | Landing page | Plain HTML, CSS and JS |
+| `/app/` | `app/index.html` | Plainsight dashboard | Plain HTML, CSS and JS |
+| `/wrapped/` | `wrapped/index.html` + `src/` | Cook or Cope Wrapped | React 19, TypeScript, GSAP, html-to-image |
 
-## Try it in 10 seconds
+## Run it
 
-No wallet needed. Open either sample:
-
-- A wallet that cooked: https://cook-or-cope-frontend.vercel.app/?w=demo-cook
-- One that coped: https://cook-or-cope-frontend.vercel.app/?w=demo
-
-Click **Dig in**, then tap **Next** or press the right arrow key to move through the story.
-
-## Run it locally
-
-Needs Node 20+.
+You need Node 20 or newer.
 
 ```bash
 npm install
-cp .env.example .env   # VITE_API_URL: where the backend runs (default http://localhost:3000)
-npm run dev            # http://localhost:5173
+npm run dev
 ```
 
-The two samples above work without the backend. For a real wallet, run the backend too: see [../backend](../backend/README.md).
+Then open http://localhost:5173, http://localhost:5173/app/ or http://localhost:5173/wrapped/.
 
-## Where the data comes from
+For live numbers and real wallets, run the backend too ([../backend](../backend/README.md)). Without it:
+- the Wrapped samples work: `/wrapped/?w=demo-cook` and `/wrapped/?w=demo`
+- the dashboard shows the last numbers saved into the page
 
-All market and wallet data is from the CoinGecko API (Pro), called only by the backend:
+## Build
 
-| What you see | CoinGecko endpoint |
+```bash
+npm run build     # type check, then build all three pages into dist/
+npm run preview   # serve dist/ locally
+```
+
+`vite.config.ts` lists the three pages. A new page needs its own `index.html` in a folder and a line there.
+
+## Settings
+
+| Name | What it is |
 | --- | --- |
-| Every trade of the year, profit and loss per coin | `/onchain/networks/solana/wallets/{wallet}/trades`, `/onchain/wallets/{wallet}/pnl` |
-| Today's price of coins you sold or still hold (paper hands, open positions) | `/onchain/simple/networks/solana/token_price/{addresses}` |
-| Solana's coin of the year | `/coins/markets?category=solana-meme-coins`, `/coins/{id}/market_chart` |
+| `VITE_API_URL` | The backend's address, such as your Render URL. Leave it unset when developing: it then uses http://localhost:3000. |
 
-Network fees are read straight from the Solana blockchain (`getTransaction` over JSON-RPC) for a sample of the wallet's transactions.
+A production build stops with an error if `VITE_API_URL` points at localhost, so a deployed site can never call your own computer. To test a production build locally, use `npm run build -- --mode development`.
 
-## 3-minute demo
+## How the pages fit together
 
-1. **(0:00)** Open the site, paste a wallet (or use the "coped" sample). The burner heats while CoinGecko data loads.
-2. **(0:20)** Your year in numbers: trades, coins, a month-by-month chart.
-3. **(0:45)** Profit and loss in plain words, the coins behind it, and how you compare with other pump.fun traders.
-4. **(1:20)** Fees, read from the Solana blockchain. Top calls. Your fortune cookie.
-5. **(2:00)** Coin of the year: did you catch it?
-6. **(2:20)** The verdict card. Share it, then duel a friend's wallet.
+- **One reading setting.** Font, size, spacing, background, colours and motion are saved once in local storage under `plainsight-reading`. The landing page and dashboard read it on load, so a choice made on one shows on the other.
+- **Live numbers.** The landing page and dashboard call `GET /api/snapshot` on the backend. The dashboard also carries a saved copy of the numbers inside the page. It shows that copy if the backend is asleep, then offers the live numbers when they arrive.
+- **Links.** The Wrapped buttons open `/wrapped/`. Cook or Cope's first screen has a "Plainsight" button back to the dashboard. Old share links (`/?w=…`) forward to `/wrapped/`.
+- **Logo.** The mark is drawn inline in the landing page and dashboard (`#i-mark`) and saved as `public/plainsight.svg` for the browser tab. Cook or Cope keeps its flame icon (`public/favicon.svg`).
 
-## Stack
+## Cook or Cope in 3 minutes
 
-Vite, React 19, TypeScript, GSAP for motion, html-to-image for the share card. Deployed on Vercel; the backend runs on Render.
+1. Open `/wrapped/` and paste a wallet, or open the "coped" sample. The burner heats while the data loads.
+2. Your year in numbers: trades, coins, a month-by-month chart.
+3. Profit and loss in plain words, the coins behind it, and how you compare with other pump.fun traders.
+4. Fees, read from the Solana blockchain. Top calls. Your fortune cookie.
+5. Coin of the year: did you catch it?
+6. The verdict card. Save or share it, then duel a friend's wallet.
+
+Tap **Next** or press the right arrow key to move on.
+
+## Code map for Cook or Cope
+
+| File | What it does |
+| --- | --- |
+| `src/App.tsx` | The story: screens, navigation, loading a wallet |
+| `src/story.tsx` | Which screens show, in which order |
+| `src/screens/` | Start, story, reveal and end screens |
+| `src/lib/api.ts` | Calls `GET /api/wrap/:address`, and the sample wallets |
+| `src/lib/normalize.ts` | Checks the backend's answer, and refuses pasted private keys |
+| `src/lib/format.ts` | Money, percent and date formats |
+| `src/lib/fx.ts`, `src/lib/transitions.ts` | Motion. Respects reduced motion, and stays readable by screen readers. |
+| `src/lib/music.ts` | Background music. It only starts when the user turns it on. |
+| `src/main.tsx` | Starts the app, with a "Start over" screen if something breaks |

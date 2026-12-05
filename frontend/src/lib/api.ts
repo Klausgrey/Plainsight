@@ -24,6 +24,7 @@ export class WrapError extends Error {
 
 // The backend can take a while on a cold Render instance or a busy wallet.
 const TIMEOUT_MS = 120_000;
+const UNREADABLE = "The server sent something we couldn't read. Try again.";
 
 export async function fetchWrap(address: string, signal?: AbortSignal): Promise<Wrap> {
   if (address === DEMO_ADDRESS) return normalizeWrap(DEMO_WRAP, address);
@@ -41,7 +42,7 @@ export async function fetchWrap(address: string, signal?: AbortSignal): Promise<
   } catch (err) {
     if (signal?.aborted) throw err;
     if (timeout.aborted) throw new WrapError('That took too long. Try again in a minute.', 0);
-    throw new WrapError('Could not reach the server. Check your connection and try again.', 0);
+    throw new WrapError("Couldn't reach the server. Check your connection and try again.", 0);
   }
 
   const body = await res.json().catch(() => null);
@@ -55,8 +56,12 @@ export async function fetchWrap(address: string, signal?: AbortSignal): Promise<
     const message = (body && typeof body.error === 'string' && body.error) || fallbackMessage(res.status);
     throw new WrapError(message, res.status);
   }
-  if (!body || typeof body !== 'object') throw new WrapError('The server sent something we could not read. Try again.', res.status);
-  return normalizeWrap(body, address);
+  if (!body || typeof body !== 'object') throw new WrapError(UNREADABLE, res.status);
+  const wrap = normalizeWrap(body, address);
+  // The story screens need these four for any wallet with trades. Without them, say so
+  // here instead of breaking halfway through the story.
+  if (!wrap.empty && !(wrap.pnl && wrap.ladder && wrap.verdict && wrap.traderType)) throw new WrapError(UNREADABLE, res.status);
+  return wrap;
 }
 
 export type ServerHealth = 'ok' | 'degraded' | 'down';
@@ -77,7 +82,7 @@ export async function checkHealth(signal?: AbortSignal): Promise<ServerHealth> {
 }
 
 function fallbackMessage(status: number) {
-  if (status === 400) return 'That is not a Solana wallet address.';
+  if (status === 400) return "That's not a Solana wallet address.";
   if (status === 429) return 'Too many requests. Try again in a few minutes.';
   if (status === 502 || status === 503) return 'Our price data provider is busy. Try again in a minute.';
   return 'Something went wrong on our side. Try again.';

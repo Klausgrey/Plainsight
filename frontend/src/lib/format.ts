@@ -10,15 +10,19 @@ export function fmtUsdCompact(n: number) {
   return `${sign}$${abs < 1000 ? whole.format(abs) : compact.format(abs)}`;
 }
 
+// Round half away from zero, then take the sign from the rounded value: -0.4 is "$0", not "-$0".
+const roundWhole = (n: number) => Math.sign(n) * Math.round(Math.abs(n));
+const signOf = (r: number, signed: boolean) => (r < 0 ? '-' : signed && r > 0 ? '+' : '');
+
 /** $1,880 style, with explicit sign when asked. */
 export function fmtUsd(n: number, { signed = false } = {}) {
-  const sign = n < 0 ? '-' : signed && n > 0 ? '+' : '';
-  return `${sign}$${whole.format(Math.abs(n))}`;
+  const r = roundWhole(n);
+  return `${signOf(r, signed)}$${whole.format(Math.abs(r))}`;
 }
 
 export function fmtPct(n: number, { signed = true } = {}) {
-  const sign = n < 0 ? '-' : signed && n > 0 ? '+' : '';
-  return `${sign}${whole.format(Math.abs(n))}%`;
+  const r = roundWhole(n);
+  return `${signOf(r, signed)}${whole.format(Math.abs(r))}%`;
 }
 
 export function fmtDays(d: number | null) {
@@ -37,11 +41,6 @@ export function fmtHour(h: number) {
   if (h === 12) return 'noon';
   return h < 12 ? `${h}am` : `${h - 12}pm`;
 }
-
-export const MONTHS_LONG: Record<string, string> = {
-  Jan: 'January', Feb: 'February', Mar: 'March', Apr: 'April', May: 'May', Jun: 'June',
-  Jul: 'July', Aug: 'August', Sep: 'September', Oct: 'October', Nov: 'November', Dec: 'December',
-};
 
 export const shortAddress = (a: string) => (a.length > 10 ? `${a.slice(0, 4)}...${a.slice(-4)}` : a);
 

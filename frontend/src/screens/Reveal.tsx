@@ -16,13 +16,13 @@ const WAIT_AT = 0.88; // progress the burner waits at until the data arrives
 const MIN_PREHEAT_S = 1.2; // short: the intro is a beat, not a wait
 const HEAT = ['#2F5BFF', '#6C4BFF', '#FF4D2E', '#FF8A3D', '#FFD23F', '#FFF6D6'];
 const LINES = [
-  'Preheating your bags...',
-  'Searing every trade you made...',
-  'Asking CoinGecko what your coins are worth now...',
-  'Checking if you took it off the heat too early...',
+  'Preheating your bags…',
+  'Searing every trade you made…',
+  'Asking CoinGecko what your coins are worth now…',
+  'Checking if you took it off the heat too early…',
 ];
 // The story's courses, in order. Each one is a screen that always exists, with a fallback.
-const COURSES = ['THE NUMBERS', 'PROFIT & LOSS', 'TOP CALLS', 'HOLD SCORE', 'PAPER HANDS'];
+const COURSES = ['The numbers', 'Profit & loss', 'Top calls', 'Hold score', 'Paper hands'];
 
 /** Colour along the heat scale, p from 0 to 1. */
 function heat(p: number) {
@@ -131,8 +131,11 @@ export default function Reveal(p: {
   useLayoutEffect(() => {
     if (stage !== 'order' || !root.current) return;
     const el = root.current;
+    // Keyboard and screen reader users land on "Dig in" once it is there to press.
+    const focusDigIn = () => el.querySelector<HTMLButtonElement>('.rv-o-btn')?.focus({ preventScroll: true });
     if (reducedMotion()) {
       gsap.set(el.querySelector('.rv-bloom'), { autoAlpha: 0 });
+      focusDigIn();
       return;
     }
     const ctx = gsap.context(() => {
@@ -149,6 +152,9 @@ export default function Reveal(p: {
       tl.from('.rv-o-title [data-c]', { yPercent: 120, skewY: 14, autoAlpha: 0, duration: 0.55, stagger: 0.03, ease: 'back.out(1.8)' }, 0.4);
       tl.from('.rv-o-sub', { autoAlpha: 0, y: 16, duration: 0.4 }, '-=0.2');
       tl.from('.rv-o-btn', { scale: 0, autoAlpha: 0, duration: 0.5, ease: 'back.out(2.4)' }, '-=0.1');
+      // Focus only once it is visible (autoAlpha hides it until then), and before the
+      // endless pulse below, which would push anything after it out forever.
+      tl.call(focusDigIn);
       tl.fromTo('.rv-o-btn', { boxShadow: '0 0 0 0 rgba(255,138,61,.7)' }, { boxShadow: '0 0 0 16px rgba(255,138,61,0)', duration: 1.3, repeat: -1, ease: 'power1.out' });
     }, el);
     return () => ctx.revert();
@@ -171,11 +177,11 @@ export default function Reveal(p: {
             <div className="rv-ding" />
           </div>
           <div className="rv-temp" aria-hidden="true">
-            <span className="rv-temp-label">PREHEATING</span>
+            <span className="rv-temp-label">Preheating</span>
             <span className="display"><span className="rv-temp-num">0</span>°</span>
           </div>
           <div className="rv-foot">
-            <p aria-live="polite">{p.slow ? 'Big wallet. The first cook can take up to a minute, then it is cached.' : LINES[line]}</p>
+            <p aria-live="polite">{p.slow ? "Big wallet. The first cook can take up to a minute. Next time it's faster." : LINES[line]}</p>
             <button type="button" className="rv-cancel" onClick={p.onCancel}>Cancel</button>
           </div>
         </>
@@ -194,11 +200,11 @@ export default function Reveal(p: {
 }
 
 function Order({ w, name, onJumpIn }: { w: Wrap; name: string; onJumpIn: (e: React.MouseEvent<HTMLButtonElement>) => void }) {
-  const date = new Date(w.dataUntil).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric', timeZone: 'UTC' }).toUpperCase();
+  const date = new Date(w.dataUntil).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric', timeZone: 'UTC' });
   return (
     <div className="rv-order">
       <div className="rv-o-text">
-        <p className="rv-o-kicker">COOK OR COPE KITCHEN · TABLE {w.year}</p>
+        <p className="rv-o-kicker">Cook or Cope kitchen · Table {w.year}</p>
         <h1 className="rv-o-title display" aria-label={`Order up, ${name}.`}>
           <Chars text="Order up," />
           <Chars text={`${name}.`} accent />
@@ -211,8 +217,8 @@ function Order({ w, name, onJumpIn }: { w: Wrap; name: string; onJumpIn: (e: Rea
         <div className="rv-slot" aria-hidden="true" />
         <div className="rv-paper-clip">
           <div className="rv-receipt" aria-label="Your order">
-            <p className="rv-r-line rv-r-head">COOK OR COPE KITCHEN</p>
-            <p className="rv-r-line rv-r-center">ORDER #{shortAddress(w.wallet).toUpperCase()}</p>
+            <p className="rv-r-line rv-r-head">Cook or Cope kitchen</p>
+            <p className="rv-r-line rv-r-center">Order #{shortAddress(w.wallet)}</p>
             <p className="rv-r-line rv-r-center">{date}</p>
             <p className="rv-r-line rv-r-rule" />
             {/* Courses, not numbers: every figure is under a lid until its screen in the story. */}
@@ -223,9 +229,9 @@ function Order({ w, name, onJumpIn }: { w: Wrap; name: string; onJumpIn: (e: Rea
             ))}
             <p className="rv-r-line rv-r-rule" />
             <div className="rv-r-line rv-r-row rv-r-verdict">
-              <span>VERDICT</span><span className="rv-r-dots" /><span className="rv-seal">SEALED</span>
+              <span>Verdict</span><span className="rv-r-dots" /><span className="rv-seal">Sealed</span>
             </div>
-            <p className="rv-r-line rv-r-center rv-r-thanks">THANK YOU FOR TRADING<br />NO REFUNDS. NO APPEALS.</p>
+            <p className="rv-r-line rv-r-center rv-r-thanks">Thank you for trading<br />No refunds or appeals.</p>
             <div className="rv-r-line rv-barcode" />
           </div>
         </div>

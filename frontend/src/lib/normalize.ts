@@ -71,7 +71,9 @@ function paper(v: unknown): PaperHands | null {
   if (!isObj(v) || !s(v.address)) return null;
   const multiple = n(v.multiple);
   if (multiple === null || multiple <= 1) return null;
-  const soldAt = n0(v.soldAt);
+  const soldAt = n(v.soldAt);
+  // No sell price, no story: the chart is drawn on a log scale and log(0) breaks it.
+  if (soldAt === null || soldAt <= 0) return null;
   const bought = n(v.boughtAt);
   const now = n(v.nowAt);
   return {
@@ -80,7 +82,7 @@ function paper(v: unknown): PaperHands | null {
     boughtAt: bought !== null && bought > 0 ? bought : null,
     soldAt,
     // Older saved wraps have no nowAt: it follows from the multiple.
-    nowAt: now !== null && now > 0 ? now : soldAt > 0 ? soldAt * multiple : null,
+    nowAt: now !== null && now > 0 ? now : soldAt * multiple,
     multiple,
     leftOnTableUsd: n0(v.leftOnTableUsd),
   };
@@ -116,7 +118,8 @@ function coinOfYear(v: unknown): CoinOfYear | null {
     launchedAt,
     peakAt: s(v.peakAt),
     peakMultiple: peak,
-    nowMultiple: n0(v.nowMultiple),
+    // Missing stays null ("n/a" on screen), never 0, which would read as "-100%".
+    nowMultiple: n(v.nowMultiple),
     yourTrades: yt === null ? null : Math.max(0, Math.round(yt)),
   };
 }
@@ -177,8 +180,22 @@ export function normalizeWrap(raw: unknown, wallet: string): Wrap {
  */
 export function extractAddress(input: string): string {
   const trimmed = input.trim().replace(/^['"]|['"]$/g, '');
-  const matches = trimmed.match(/[1-9A-HJ-NP-Za-km-z]{32,44}/g);
+  // Whole base58 runs only: a longer run (a private key, a transaction) is never cut down
+  // to 44 characters that would pass as an address. It then fails validation and is not sent.
+  const matches = trimmed.match(/(?<![1-9A-HJ-NP-Za-km-z])[1-9A-HJ-NP-Za-km-z]{32,44}(?![1-9A-HJ-NP-Za-km-z])/g);
   if (!matches) return trimmed;
   // In a URL the account is normally the last long base58 run (after /account/ or /address/).
   return matches[matches.length - 1];
 }
+
+/**
+ * A base58 run of 64 to 90 characters on its own is the shape of a Solana private key
+ * (Phantom exports 87 or 88). Checked before anything is sent or put in the URL.
+ * Transaction links (/tx/) have the same shape and are left to the normal error.
+ */
+export function looksLikePrivateKey(input: string): boolean {
+  if (/\/tx\//i.test(input)) return false;
+  return /(?<![1-9A-HJ-NP-Za-km-z])[1-9A-HJ-NP-Za-km-z]{64,90}(?![1-9A-HJ-NP-Za-km-z])/.test(input);
+}
+
+export const PRIVATE_KEY_WARNING = 'That looks like a private key. Never paste it anywhere. Paste your wallet address instead.';

@@ -6,7 +6,6 @@ import TokenLogo from '../tokens/TokenLogo';
 import { fmtDays, fmtInt, fmtPct, fmtUsd, fmtUsdCompact, tokenName } from '../lib/format';
 import { Chips, Headline, Hero, Kicker, Label, Panel, Stats } from './kit';
 
-export { LADDER } from '../lib/ladder';
 import { LADDER } from '../lib/ladder';
 
 const SMALL_SAMPLE = 10;
@@ -31,23 +30,6 @@ function Bubble({ children, bg = '#0B0B0F', fg = '#C6FF3D', tilt = -2, size = 17
 
 // ---------- interstitials ----------
 
-export function BuckleUp() {
-  return (
-    <>
-      <p data-fx="sweep" className="kicker">YOUR 2026 RESULTS ARE READY</p>
-      <div data-fx="popkids" className="display" style={{ display: 'flex', flexDirection: 'column', fontSize: 64, lineHeight: 0.95 }}>
-        <span>BUCKLE</span>
-        <span style={{ color: '#FFFFFF' }}>UP.</span>
-      </div>
-      <p data-fx="up" className="body">It's a bumpy one. Arms inside the vehicle.</p>
-      <div data-fx="left" style={{ position: 'absolute', left: -60, right: -60, top: '66%', height: 46, background: '#0B0B0F', transform: 'rotate(-14deg)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-        <span style={{ width: 70, height: 30, border: '5px solid #C6FF3D', borderRadius: 8 }} />
-      </div>
-      <div data-fx="stamp" className="display" style={{ position: 'absolute', left: '50%', top: '76%', marginLeft: -70, width: 140, textAlign: 'center', background: '#C6FF3D', color: '#0B0B0F', border: '4px solid #0B0B0F', borderRadius: 12, padding: '6px 0', fontSize: 24, transform: 'rotate(-6deg)' }}>CLICK.</div>
-    </>
-  );
-}
-
 export function BigWords({ words, accent, accentColor, sub }: { words: string[]; accent: string; accentColor: string; sub: string }) {
   return (
     <>
@@ -60,31 +42,17 @@ export function BigWords({ words, accent, accentColor, sub }: { words: string[];
   );
 }
 
-export function OneGoodThing({ count }: { count: number }) {
-  return (
-    <>
-      <p data-fx="slam" className="display" style={{ margin: 0, alignSelf: 'flex-start', fontSize: 64, lineHeight: 1, color: '#C6FF3D' }}>Okay.</p>
-      <div data-fx="upkids" className="display" style={{ display: 'flex', flexWrap: 'wrap', gap: '0 14px', fontSize: 40, lineHeight: 1.1 }}>
-        <span>{count === 1 ? 'One' : 'Some'}</span><span>good</span><span>{count === 1 ? 'thing.' : 'things.'}</span>
-      </div>
-      <p data-fx="up" className="body">
-        We dug through every trade and found {count === 1 ? 'one win' : `${count} wins`}.
-      </p>
-    </>
-  );
-}
-
 export function VerdictIsIn() {
   return (
     <>
-      <p data-fx="sweep" className="kicker">ALMOST DONE</p>
+      <p data-fx="sweep" className="kicker">Almost done</p>
       <div data-fx="chars" className="display" style={{ display: 'flex', flexDirection: 'column', fontSize: 46, lineHeight: 1.05 }}>
         <span>The</span><span>verdict</span><span style={{ color: '#C6FF3D' }}>is in.</span>
       </div>
       <div data-loop="dots" aria-hidden="true" style={{ display: 'flex', gap: 10 }}>
         {[0, 1, 2].map((i) => <span key={i} style={{ width: 14, height: 14, borderRadius: '50%', background: '#FFFFFF' }} />)}
       </div>
-      <p data-fx="up" className="body">Cook or cope. No appeals.</p>
+      <p data-fx="up" className="body">Cook or cope, and you can't appeal.</p>
     </>
   );
 }
@@ -105,16 +73,16 @@ export function Numbers({ w }: { w: FullWrap }) {
           : 'A quiet year on the charts.';
   return (
     <>
-      <Kicker>YOUR WALLET IN NUMBERS</Kicker>
+      <Kicker>Your wallet in numbers</Kicker>
       <Headline size={32}>{headline}</Headline>
       <Panel>
-        <Hero label={`TRADES IN ${w.year}`} to={n.tradeCount} />
+        <Hero label={`Trades in ${w.year}`} to={n.tradeCount} />
         <Stats
           items={[
-            { label: 'BUYS', value: fmtInt(n.buyCount), note: 'times you aped in' },
-            { label: 'SELLS', value: fmtInt(n.sellCount), note: n.sellCount ? 'times you got out' : 'never let go' },
-            { label: 'COINS', value: fmtInt(n.tokensTouched), note: 'different tokens' },
-            { label: 'VOLUME', value: fmtUsdCompact(n.volumeUsd), note: 'bought + sold' },
+            { label: 'Buys', value: fmtInt(n.buyCount), note: 'times you aped in' },
+            { label: 'Sells', value: fmtInt(n.sellCount), note: n.sellCount ? 'times you got out' : 'never let go' },
+            { label: 'Coins', value: fmtInt(n.tokensTouched), note: 'different tokens' },
+            { label: 'Volume', value: fmtUsdCompact(n.volumeUsd), note: 'bought + sold' },
           ]}
         />
         {!small && max > 0 && (
@@ -139,7 +107,7 @@ export function Numbers({ w }: { w: FullWrap }) {
       </Panel>
       <Chips
         items={[
-          perDay >= 1 && `${perDay >= 10 ? fmtInt(perDay) : perDay.toFixed(1)} TRADES A DAY`,
+          perDay >= 1 && `${perDay >= 10 ? fmtInt(perDay) : perDay.toFixed(1)} trades a day`,
         ]}
       />
       {small && (
@@ -159,7 +127,7 @@ function pnlHeadline(total: number) {
   if (total <= -1000) return 'You lost money. The market says thanks.';
   if (total < -1) return 'A small loss. Call it tuition.';
   if (total < 1) return 'You broke even. Perfectly balanced.';
-  if (total < 1000) return 'You made money. Green is green.';
+  if (total < 1000) return 'You made money. Look at you.';
   return 'You made real money. Chef.';
 }
 
@@ -181,7 +149,10 @@ const toneOf = (v: number) => (v >= 1 ? '#3DDC97' : v <= -1 ? '#FF6A4D' : '#FFFF
 
 export function Pnl({ w }: { w: FullWrap }) {
   const { totalUsd, realizedUsd, unrealizedUsd } = w.pnl;
-  const cents = Math.round(Math.abs(totalUsd) * 100) % 100;
+  // Round once, to whole cents, then split: rounding dollars and cents apart turns $4,212.996 into $4,212.00.
+  const totalCents = Math.round(Math.abs(totalUsd) * 100);
+  const dollars = Math.floor(totalCents / 100);
+  const cents = totalCents % 100;
   const flat = w.ladder.bucket === 'flat';
   const you = LADDER.findIndex((l) => l.bucket === w.ladder.bucket);
   const mostlyOnPaper = Math.abs(realizedUsd) < 1 && Math.abs(unrealizedUsd) >= 1;
@@ -197,21 +168,21 @@ export function Pnl({ w }: { w: FullWrap }) {
   // Each row only appears when the wrap has it; the same coin is never listed twice.
   const best = w.topCalls[0];
   const coins: { key: string; label: string; t: { address: string; symbol: string | null }; usd: number }[] = [];
-  if (best && best.profitUsd >= 1) coins.push({ key: 'best', label: 'BIGGEST WIN', t: best, usd: best.profitUsd });
-  if (w.worstToken && w.worstToken.lossUsd >= 1) coins.push({ key: 'worst', label: 'BIGGEST LOSS', t: w.worstToken, usd: -w.worstToken.lossUsd });
+  if (best && best.profitUsd >= 1) coins.push({ key: 'best', label: 'Biggest win', t: best, usd: best.profitUsd });
+  if (w.worstToken && w.worstToken.lossUsd >= 1) coins.push({ key: 'worst', label: 'Biggest loss', t: w.worstToken, usd: -w.worstToken.lossUsd });
   const mt = w.mostTraded;
   if (mt && mt.pnlUsd !== null && Math.abs(mt.pnlUsd) >= 1 && !coins.some((c) => c.t.address === mt.address)) {
-    coins.push({ key: 'most', label: 'MOST TRADED', t: mt, usd: mt.pnlUsd });
+    coins.push({ key: 'most', label: 'Most traded', t: mt, usd: mt.pnlUsd });
   }
 
   return (
     <>
-      <Kicker>YOUR {w.year} PROFIT AND LOSS</Kicker>
+      <Kicker>Your {w.year} profit and loss</Kicker>
       <Headline size={28}>{pnlHeadline(totalUsd)}</Headline>
       <Panel>
         <Hero
-          label={lost ? `TOTAL LOST IN ${w.year}` : flat ? `TOTAL IN ${w.year}` : `TOTAL MADE IN ${w.year}`}
-          to={Math.trunc(Math.abs(totalUsd))}
+          label={lost ? `Total lost in ${w.year}` : flat ? `Total in ${w.year}` : `Total made in ${w.year}`}
+          to={dollars}
           format="usd"
           suffix={`.${String(cents).padStart(2, '0')}`}
           color={toneOf(totalUsd)}
@@ -219,8 +190,8 @@ export function Pnl({ w }: { w: FullWrap }) {
         />
         <Stats
           items={[
-            { label: 'ON COINS YOU SOLD', value: fmtUsd(realizedUsd, { signed: true }), tone: toneOf(realizedUsd), note: half(realizedUsd, true) },
-            { label: 'ON COINS YOU STILL HOLD', value: fmtUsd(unrealizedUsd, { signed: true }), tone: toneOf(unrealizedUsd), note: half(unrealizedUsd, false) },
+            { label: 'On coins you sold', value: fmtUsd(realizedUsd, { signed: true }), tone: toneOf(realizedUsd), note: half(realizedUsd, true) },
+            { label: 'On coins you still hold', value: fmtUsd(unrealizedUsd, { signed: true }), tone: toneOf(unrealizedUsd), note: half(unrealizedUsd, false) },
           ]}
         />
         {coins.length > 0 && (
@@ -239,13 +210,13 @@ export function Pnl({ w }: { w: FullWrap }) {
         )}
       </Panel>
       {mostlyOnPaper ? (
-        <Caveat>You have not sold anything at a profit or loss yet, so all of this is on paper and there is nothing to compare.</Caveat>
+        <Caveat>You haven't sold anything at a profit or loss yet. All of this is on paper, so there's nothing to compare.</Caveat>
       ) : !flat && you >= 0 ? (
         <Panel>
-          <Label>ON COINS YOU SOLD: HOW YOU COMPARE</Label>
+          <Label>On coins you sold: how you compare</Label>
           <p data-fx="up" className="k-crowd-line">{crowdLine(you)}</p>
           <div data-fx="up" className="k-crowd">
-            <div className="k-crowd-you" style={{ left: `${mark}%` }}>YOU ▾</div>
+            <div className="k-crowd-you" style={{ left: `${mark}%` }}>You ▾</div>
             <div className="k-crowd-bar">
               {LADDER.map((l, i) => (
                 <div
@@ -260,14 +231,14 @@ export function Pnl({ w }: { w: FullWrap }) {
               ))}
             </div>
             <div className="k-crowd-key">
-              <span style={{ color: '#3DDC97' }}>{winPct} IN 100 MADE MONEY</span>
-              <span style={{ color: '#FF6A4D' }}>{100 - winPct} IN 100 LOST</span>
+              <span style={{ color: '#3DDC97' }}>{winPct} in 100 made money</span>
+              <span style={{ color: '#FF6A4D' }}>{100 - winPct} in 100 lost</span>
             </div>
           </div>
         </Panel>
       ) : null}
-      <Chips items={[flat ? 'DEAD EVEN' : null]} />
-      {!mostlyOnPaper && !flat && <p data-fx="up" className="k-fine">Compared on sold coins only, like the source: pump.fun wallets in April 2026, CoinGecko Research.</p>}
+      <Chips items={[flat ? 'Dead even' : null]} />
+      {!mostlyOnPaper && !flat && <p data-fx="up" className="k-fine">We only compare sold coins, like the source: pump.fun wallets in April 2026, CoinGecko Research.</p>}
     </>
   );
 }
@@ -280,43 +251,43 @@ export function TopCalls({ w }: { w: FullWrap }) {
     const mt = w.mostTraded;
     return (
       <>
-        <Kicker>YOUR TOP CALLS</Kicker>
-        <Headline size={40}>No winners. Yet.</Headline>
+        <Kicker>Your top calls</Kicker>
+        <Headline size={40}>No winners yet.</Headline>
         {mt && (
           <Panel>
-            <Hero label={`YOUR MAIN CHARACTER · ${tokenName(mt).toUpperCase()}`} logo={mt} to={Math.round(mt.volumeUsd)} format="usd" size={40} />
+            <Hero label={`Your main character · ${tokenName(mt)}`} logo={mt} to={Math.round(mt.volumeUsd)} format="usd" size={40} />
             <Stats
               items={[
-                { label: 'TRADES ON IT', value: fmtInt(mt.tradeCount) },
-                { label: 'PNL ON IT', value: mt.pnlUsd === null ? 'unknown' : fmtUsd(mt.pnlUsd, { signed: true }), tone: mt.pnlUsd === null ? undefined : toneOf(mt.pnlUsd) },
+                { label: 'Trades on it', value: fmtInt(mt.tradeCount) },
+                { label: 'PnL on it', value: mt.pnlUsd === null ? 'unknown' : fmtUsd(mt.pnlUsd, { signed: true }), tone: mt.pnlUsd === null ? undefined : toneOf(mt.pnlUsd) },
               ]}
             />
           </Panel>
         )}
         <p data-fx="up" className="body">
           {w.numbers.sellCount === 0
-            ? "You haven't sold anything this year, so there is no closed win to celebrate."
+            ? "You haven't sold anything this year, so there's no closed win to celebrate."
             : 'None of the tokens you sold this year went for more than you paid.'}
         </p>
-        <Caveat>We only count tokens with at least $20 of buys, and only profits you actually took by selling.</Caveat>
+        <Caveat>We only count tokens with at least $20 of buys, and only profits you took by selling.</Caveat>
         <Bubble>Next year's top call is still out there.</Bubble>
       </>
     );
   }
   const [best, ...rest] = calls;
   const held = fmtDays(best.daysHeld);
-  const headline = best.gainPct >= 300 ? 'You caught a real one.' : best.gainPct >= 100 ? 'You doubled up. At least once.' : 'A win is a win.';
+  const headline = best.gainPct >= 300 ? 'You caught a real one.' : best.gainPct >= 100 ? 'You doubled up at least once.' : 'A win is a win.';
   return (
     <>
-      <Kicker>{calls.length === 1 ? 'YOUR ONLY WINNING CALL' : `YOUR TOP ${calls.length} CALLS`}</Kicker>
+      <Kicker>{calls.length === 1 ? 'Your only winning call' : `Your top ${calls.length} calls`}</Kicker>
       <Headline size={32}>{headline}</Headline>
       <Panel>
-        <Hero label={`BEST CALL · ${tokenName(best).toUpperCase()}`} logo={best} to={Math.round(best.gainPct)} prefix="+" suffix="%" size={50} />
+        <Hero label={`Best call · ${tokenName(best)}`} logo={best} to={Math.round(best.gainPct)} prefix="+" suffix="%" size={50} />
         <Stats
           items={[
-            { label: 'PROFIT', value: fmtUsd(best.profitUsd, { signed: true }), tone: '#3DDC97' },
-            { label: 'HELD', value: held ?? 'n/a' },
-            { label: 'MULTIPLE', value: `${(best.gainPct / 100 + 1).toFixed(1)}x` },
+            { label: 'Profit', value: fmtUsd(best.profitUsd, { signed: true }), tone: '#3DDC97' },
+            { label: 'Held', value: held ?? 'n/a' },
+            { label: 'Multiple', value: `${(best.gainPct / 100 + 1).toFixed(1)}x` },
           ]}
         />
         {rest.length > 0 && (
@@ -376,12 +347,12 @@ export function HoldScore({ w }: { w: FullWrap }) {
 
   return (
     <>
-      <Kicker color="#3A3D48">HOLD SCORE</Kicker>
+      <Kicker color="#3A3D48">Hold score</Kicker>
       <Headline size={28}>
-        {known ? (backwards ? 'Paper hands on winners. Diamond hands on losers.' : 'You let your winners run.') : HOLD_COPY[status]}
+        {known ? (backwards ? 'Paper hands on winners, diamond hands on losers.' : 'You let your winners run.') : HOLD_COPY[status]}
       </Headline>
       <Panel>
-        <Label>HOW LONG YOU HELD WINNERS VS LOSERS</Label>
+        <Label>How long you held winners vs losers</Label>
         <div style={{ position: 'relative', width: 260, maxWidth: '100%', height: 146, alignSelf: 'center' }}>
           <svg width="100%" height="146" viewBox="0 0 300 166" aria-hidden="true">
             <path d="M30 150 A120 120 0 0 1 270 150" fill="none" stroke="#2A2B33" strokeWidth="22" strokeLinecap="round" />
@@ -395,17 +366,17 @@ export function HoldScore({ w }: { w: FullWrap }) {
         {known && (
           <Stats
             items={[
-              { label: 'WINNERS HELD', value: fmtDays(win), tone: '#3DDC97', note: 'before you sold' },
-              { label: 'LOSERS HELD', value: fmtDays(lose), tone: '#FF6A4D', note: 'before you sold' },
+              { label: 'Winners held', value: fmtDays(win), tone: '#3DDC97', note: 'before you sold' },
+              { label: 'Losers held', value: fmtDays(lose), tone: '#FF6A4D', note: 'before you sold' },
             ]}
           />
         )}
       </Panel>
       <Chips
         items={[
-          known && score >= 70 && 'DIAMOND HANDS',
-          backwards && ratio !== null && ratio >= 1.5 && `SOLD WINNERS ${fmtInt(ratio)}X FASTER`,
-          known && !backwards && 'RARE DISCIPLINE',
+          known && score >= 70 && 'Diamond hands',
+          backwards && ratio !== null && ratio >= 1.5 && `Sold winners ${fmtInt(ratio)}x faster`,
+          known && !backwards && 'Rare discipline',
         ]}
       />
       {known ? (
@@ -415,7 +386,7 @@ export function HoldScore({ w }: { w: FullWrap }) {
             : 'Most traders do the opposite: sell winners fast, hold losers forever.'}
         </p>
       ) : (
-        <Caveat>The hold score compares how long you held tokens you sold at a profit with tokens you sold at a loss, so it needs at least one of each.</Caveat>
+        <Caveat>The hold score compares how long you held tokens you sold at a profit with ones you sold at a loss. It needs at least one of each.</Caveat>
       )}
     </>
   );
@@ -445,12 +416,12 @@ export function PaperHandsScreen({ w }: { w: FullWrap }) {
     const neverSold = w.numbers.sellCount === 0;
     return (
       <>
-        <Kicker>PAPER HANDS MOMENT</Kicker>
+        <Kicker>Paper hands moment</Kicker>
         <Headline size={38}>{neverSold ? 'You never sold.' : 'No regrets here.'}</Headline>
         <Panel>
-          <Hero label={neverSold ? `SELLS IN ${w.year}` : 'COINS THAT RAN AFTER YOU SOLD'} text="0" color="#3DDC97" />
+          <Hero label={neverSold ? `Sells in ${w.year}` : 'Coins that ran after you sold'} text="0" color="#3DDC97" />
           {!neverSold && (
-            <Stats items={[{ label: 'SELLS', value: fmtInt(w.numbers.sellCount) }, { label: 'RAN 1.5X+ AFTER', value: 'none', tone: '#3DDC97' }]} />
+            <Stats items={[{ label: 'Sells', value: fmtInt(w.numbers.sellCount) }, { label: 'Ran 1.5x+ after', value: 'none', tone: '#3DDC97' }]} />
           )}
         </Panel>
         <p data-fx="up" className="body">
@@ -458,7 +429,7 @@ export function PaperHandsScreen({ w }: { w: FullWrap }) {
             ? 'Not a single sale this year, so nothing pumped after you let go. Diamond hands, or a forgotten seed phrase.'
             : 'Nothing you sold went on to more than 1.5x after you sold it. Your exits were fine.'}
         </p>
-        <Chips items={[!neverSold && 'CLEAN EXITS']} />
+        <Chips items={[!neverSold && 'Clean exits']} />
         <Bubble fg="#FFD23F">Rare W.</Bubble>
       </>
     );
@@ -479,10 +450,10 @@ export function PaperHandsScreen({ w }: { w: FullWrap }) {
   const heldPct = ph.boughtAt ? (now / ph.boughtAt - 1) * 100 : null;
   return (
     <>
-      <Kicker>PAPER HANDS MOMENT</Kicker>
+      <Kicker>Paper hands moment</Kicker>
       <Headline size={30}>You sold {name}. It kept going.</Headline>
       <Panel>
-        <Hero label={`${name.toUpperCase()} SINCE YOU SOLD`} logo={ph} text={`${mult}x`} color="#FF6A4D" size={50} />
+        <Hero label={`${name} since you sold`} logo={ph} text={`${mult}x`} color="#FF6A4D" size={50} />
         <svg viewBox={`0 0 ${PH_W} 168`} role="img" aria-label={`${name}: ${steps.map((st) => `${st.label.toLowerCase()} at ${price(st.price)}`).join(', ')}`} style={{ display: 'block', width: '100%', height: 'auto', overflow: 'visible' }}>
           {pts.length === 3 && (
             <line data-fx="draw" data-dur="0.6" data-at="<" x1={pts[0].x} y1={pts[0].y} x2={sold.x} y2={sold.y} stroke="#FFFFFF" strokeOpacity=".55" strokeWidth="4" strokeLinecap="round" />
@@ -500,22 +471,22 @@ export function PaperHandsScreen({ w }: { w: FullWrap }) {
             </g>
           ))}
           {pts.map((pt, i) => (
-            <text key={`l${i}`} x={pt.x} y="160" textAnchor="middle" fill="#B4B4BE" fontFamily="Geist Mono, monospace" fontWeight="700" fontSize="11" letterSpacing="1">{steps[i].label === 'SOLD' ? 'YOU SOLD' : steps[i].label === 'BOUGHT' ? 'YOU BOUGHT' : 'TODAY'}</text>
+            <text key={`l${i}`} x={pt.x} y="160" textAnchor="middle" fill="#B4B4BE" fontFamily="Geist Mono, monospace" fontWeight="700" fontSize="11" letterSpacing="1">{steps[i].label === 'SOLD' ? 'You sold' : steps[i].label === 'BOUGHT' ? 'You bought' : 'Today'}</text>
           ))}
         </svg>
         <Stats
           items={[
             madePct !== null
-              ? { label: 'YOUR SALE MADE', value: fmtPct(madePct), tone: madePct >= 0 ? '#3DDC97' : '#FF6A4D' }
-              : { label: 'YOU SOLD AT', value: price(ph.soldAt) },
+              ? { label: 'Your sale made', value: fmtPct(madePct), tone: madePct >= 0 ? '#3DDC97' : '#FF6A4D' }
+              : { label: 'You sold at', value: price(ph.soldAt) },
             heldPct !== null
-              ? { label: 'HOLDING WOULD BE', value: fmtPct(heldPct), tone: '#C6FF3D' }
-              : { label: 'PRICE TODAY', value: price(now), tone: '#C6FF3D' },
-            { label: 'LEFT ON THE TABLE', value: ph.leftOnTableUsd >= 1 ? fmtUsd(ph.leftOnTableUsd) : 'under $1', tone: '#FF6A4D' },
+              ? { label: 'Holding would be', value: fmtPct(heldPct), tone: '#C6FF3D' }
+              : { label: 'Price today', value: price(now), tone: '#C6FF3D' },
+            { label: 'Left on the table', value: ph.leftOnTableUsd >= 1 ? fmtUsd(ph.leftOnTableUsd) : 'under $1', tone: '#FF6A4D' },
           ]}
         />
       </Panel>
-      <Bubble fg="#FFD23F">The boring fix: pick your exit before you buy.</Bubble>
+      <Bubble fg="#FFD23F">Everyone has a coin like this.</Bubble>
     </>
   );
 }
@@ -530,26 +501,26 @@ export function FeesScreen({ w }: { w: FullWrap }) {
   const usd = f.totalUsd;
   const share = usd !== null && w.numbers.volumeUsd > 0 ? (usd / w.numbers.volumeUsd) * 100 : null;
   const headline =
-    share !== null && share >= 2 ? 'The fees took a real bite.' : usd !== null && usd >= 100 ? 'Small fees. A lot of them.' : 'Cheap. Solana barely charged you.';
+    share !== null && share >= 2 ? 'The fees took a real bite.' : usd !== null && usd >= 100 ? 'Small fees, and a lot of them.' : 'Cheap. Solana barely charged you.';
   const perTrade = usd !== null ? usd / f.transactions : null;
   return (
     <>
-      <Kicker>WHAT TRADING COST YOU</Kicker>
+      <Kicker>What trading cost you</Kicker>
       <Headline size={30}>{headline}</Headline>
       <Panel>
-        <Hero label={`NETWORK FEES IN ${w.year}`} text={usd !== null ? usd2(usd) : sol(f.totalSol)} color="#FFD23F" size={48} />
+        <Hero label={`Network fees in ${w.year}`} text={usd !== null ? usd2(usd) : sol(f.totalSol)} color="#FFD23F" size={48} />
         <Stats
           items={[
-            { label: 'PAID IN SOL', value: sol(f.totalSol) },
-            { label: 'TRANSACTIONS', value: fmtInt(f.transactions) },
-            { label: 'PER TRADE', value: perTrade !== null ? (perTrade < 0.01 ? '< $0.01' : usd2(perTrade)) : sol(f.avgFeeSol) },
+            { label: 'Paid in SOL', value: sol(f.totalSol) },
+            { label: 'Transactions', value: fmtInt(f.transactions) },
+            { label: 'Per trade', value: perTrade !== null ? (perTrade < 0.01 ? '< $0.01' : usd2(perTrade)) : sol(f.avgFeeSol) },
           ]}
         />
       </Panel>
       <p data-fx="up" className="k-explain">
         Every Solana transaction pays a small fee to the network. These come straight from the blockchain.
       </p>
-      <Chips items={[share !== null && share >= 0.5 && `${share >= 10 ? fmtInt(share) : share.toFixed(1)}% OF EVERYTHING YOU TRADED`]} />
+      <Chips items={[share !== null && share >= 0.5 && `${share >= 10 ? fmtInt(share) : share.toFixed(1)}% of everything you traded`]} />
       <p data-fx="up" className="k-fine">
         {f.estimated ? `Worked out from ${fmtInt(f.sampled)} of your ${fmtInt(f.transactions)} transactions. ` : ''}
         Network fees only: trading apps like pump.fun take their own cut on top.
@@ -567,15 +538,16 @@ export function CoinOfYearScreen({ w }: { w: FullWrap }) {
   const c = w.coinOfYear!;
   const name = c.symbol ?? c.name;
   const caught = c.yourTrades !== null && c.yourTrades > 0;
-  const headline = caught ? 'You caught the coin of the year.' : c.yourTrades === 0 ? 'The coin of the year. You missed it.' : 'The coin of the year.';
-  const now = c.nowMultiple >= 1 ? times(c.nowMultiple) : `-${fmtInt((1 - c.nowMultiple) * 100)}%`;
+  const headline = caught ? 'You caught the coin of the year.' : c.yourTrades === 0 ? 'You missed the coin of the year.' : 'The coin of the year.';
+  const now = c.nowMultiple === null ? 'n/a' : c.nowMultiple >= 1 ? times(c.nowMultiple) : `-${fmtInt((1 - c.nowMultiple) * 100)}%`;
+  const nowTone = c.nowMultiple === null ? undefined : c.nowMultiple >= 1 ? '#3DDC97' : '#FF6A4D';
   return (
     <>
-      <Kicker>SOLANA'S COIN OF {w.year}</Kicker>
+      <Kicker>Solana's coin of {w.year}</Kicker>
       <Headline size={30}>{headline}</Headline>
       <Panel>
         <Hero
-          label={`${name.toUpperCase()} AT ITS PEAK`}
+          label={`${name} at its peak`}
           text={times(c.peakMultiple)}
           color="#C6FF3D"
           size={56}
@@ -586,13 +558,13 @@ export function CoinOfYearScreen({ w }: { w: FullWrap }) {
         </p>
         <Stats
           items={[
-            { label: 'LAUNCHED', value: day(c.launchedAt) },
-            { label: 'PEAKED', value: c.peakAt ? day(c.peakAt) : 'n/a' },
-            { label: 'TODAY VS DAY 1', value: now, tone: c.nowMultiple >= 1 ? '#3DDC97' : '#FF6A4D' },
+            { label: 'Launched', value: day(c.launchedAt) },
+            { label: 'Peaked', value: c.peakAt ? day(c.peakAt) : 'n/a' },
+            { label: 'Today vs day 1', value: now, tone: nowTone },
           ]}
         />
       </Panel>
-      <Chips items={[caught && `YOU TRADED IT ${fmtInt(c.yourTrades!)} TIME${c.yourTrades === 1 ? '' : 'S'}`]} />
+      <Chips items={[caught && `You traded it ${fmtInt(c.yourTrades!)} time${c.yourTrades === 1 ? '' : 's'}`]} />
       <p data-fx="up" className="k-fine">
         The biggest rise from first-day price to peak among CoinGecko's Solana meme coins launched in {w.year}.
       </p>
@@ -618,26 +590,26 @@ export function HabitsScreen({ w }: { w: FullWrap }) {
       ? `${top.name}, and only ${top.name}.`
       : share >= 50
         ? `${top.name} was your second home.`
-        : `You got around. ${ex.length} exchanges.`;
+        : `You got around: ${ex.length} exchanges.`;
   return (
     <>
-      <Kicker>WHERE AND WHEN YOU TRADED</Kicker>
+      <Kicker>Where and when you traded</Kicker>
       <Headline size={30}>{headline}</Headline>
       <Panel>
-        <Hero label={`DAYS YOU TRADED IN ${w.year}`} to={n.activeDays} suffix={` / ${daysIn(w)}`} size={48} />
+        <Hero label={`Days you traded in ${w.year}`} to={n.activeDays} suffix={` / ${daysIn(w)}`} size={48} />
         <Stats
           items={[
             streak
-              ? { label: 'LONGEST STREAK', value: `${fmtInt(streak.days)} ${streak.days === 1 ? 'day' : 'days'}`, note: streak.days > 1 ? `${fmtDay(streak.from)} to ${fmtDay(streak.to)}` : 'in a row' }
-              : { label: 'LONGEST STREAK', value: 'n/a' },
+              ? { label: 'Longest streak', value: `${fmtInt(streak.days)} ${streak.days === 1 ? 'day' : 'days'}`, note: streak.days > 1 ? `${fmtDay(streak.from)} to ${fmtDay(streak.to)}` : 'in a row' }
+              : { label: 'Longest streak', value: 'n/a' },
             big
-              ? { label: 'BIGGEST DAY', value: fmtDay(big.date), note: `${fmtUsdCompact(big.volumeUsd)} moved · ${fmtInt(big.trades)} ${big.trades === 1 ? 'trade' : 'trades'}` }
-              : { label: 'BIGGEST DAY', value: 'n/a' },
+              ? { label: 'Biggest day', value: fmtDay(big.date), note: `${fmtUsdCompact(big.volumeUsd)} moved · ${fmtInt(big.trades)} ${big.trades === 1 ? 'trade' : 'trades'}` }
+              : { label: 'Biggest day', value: 'n/a' },
           ]}
         />
         {ex.length > 0 && (
           <div className="k-dex">
-            <Label>WHERE YOUR TRADES WENT</Label>
+            <Label>Where your trades went</Label>
             <div data-fx="upkids" data-at=">-0.3" className="k-dex-rows">
               {ex.map((e) => {
                 const pct = (100 * e.trades) / totalTrades;
@@ -653,7 +625,7 @@ export function HabitsScreen({ w }: { w: FullWrap }) {
           </div>
         )}
       </Panel>
-      <p data-fx="up" className="k-fine">Exchanges as CoinGecko names each trade's pool. Days in UTC.</p>
+      <p data-fx="up" className="k-fine">CoinGecko names the exchange from each trade's pool. Days are in UTC.</p>
     </>
   );
 }

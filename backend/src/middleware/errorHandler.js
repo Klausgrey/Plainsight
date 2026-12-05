@@ -10,12 +10,13 @@ export function errorHandler(err, req, res, next) {
   if (err instanceof CoinGeckoError) {
     console.error(err.message);
     if (err.status === 429) {
-      return res.status(503).json({ error: 'CoinGecko is busy right now, try again in a minute' });
+      return res.status(503).json({ error: 'CoinGecko is busy right now. Try again in a minute.' });
     }
-    return res.status(502).json({ error: 'Could not fetch wallet data from CoinGecko' });
+    return res.status(502).json({ error: "We couldn't get this wallet's data from CoinGecko. Try again." });
   }
 
   const status = err.status ?? err.statusCode ?? 500;
+  if (status === 503 && err.message) return res.status(503).json({ error: err.message }); // "busy", written for people
   if (status >= 500) console.error(err);
-  res.status(status).json({ error: status >= 500 ? 'Internal server error' : err.message });
+  res.status(status).json({ error: status >= 500 ? 'Something went wrong on our side. Try again.' : err.message });
 }

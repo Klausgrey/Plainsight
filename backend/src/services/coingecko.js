@@ -8,7 +8,9 @@ const MAX_RETRIES = 3;
 const REQUEST_TIMEOUT_MS = 20_000;
 const TRADE_WINDOW_DAYS = 30; // the trades endpoint allows at most 30 days per call
 const MAX_PNL_PAGES = 50; // safety cap: 15,000 tokens
-const MAX_TRADE_PAGES_PER_WINDOW = 200; // safety cap: 60,000 trades per window
+// Safety cap: 15,000 trades per 30 days (180,000 a year). Keeps one bot wallet from using a
+// big share of the CoinGecko quota or the server's memory.
+const MAX_TRADE_PAGES_PER_WINDOW = 50;
 const PRICE_BATCH_SIZE = 100; // max addresses per token_price call on the Analyst plan
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -35,11 +37,13 @@ export async function cgGet(path, params = {}) {
     if (v !== undefined && v !== null) url.searchParams.set(k, String(v));
   }
 
+  // Outside the retry loop: a missing key is a setup error, not something a retry can fix.
+  const key = apiKey();
   for (let attempt = 0; ; attempt++) {
     let res;
     try {
       res = await fetch(url, {
-        headers: { accept: 'application/json', 'x-cg-pro-api-key': apiKey() },
+        headers: { accept: 'application/json', 'x-cg-pro-api-key': key },
         signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
       });
     } catch (err) {
@@ -50,8 +54,8 @@ export async function cgGet(path, params = {}) {
       throw new CoinGeckoError(`CoinGecko request to ${path} failed: ${err.name}`, 502);
     }
 
-    if (res.status === 429 && attempt < MAX_RETRIES) {
-      // Growing delay: 1s, 2s, 4s (or Retry-After if CoinGecko sends a longer one).
+    if ((res.status === 429 || res.status >= 500) && attempt < MAX_RETRIES) {
+      // Busy or a passing server error. Growing delay: 1s, 2s, 4s (or Retry-After if longer).
       const retryAfter = Number(res.headers.get('retry-after'));
       const backoff = 1000 * 2 ** attempt;
       await sleep(Number.isFinite(retryAfter) && retryAfter > 0 ? Math.max(retryAfter * 1000, backoff) : backoff);
@@ -135,6 +139,7 @@ async function fetchTradesWindow(address, fromMs, toMs) {
     if (Array.isArray(json?.data)) trades.push(...json.data);
     cursor = json?.meta?.next_cursor;
     if (!cursor) break;
+    if (page === MAX_TRADE_PAGES_PER_WINDOW - 1) console.warn(`Trade cap reached for ${address.slice(0, 6)}…: some trades left out`);
   }
   return trades;
 }

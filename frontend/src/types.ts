@@ -94,7 +94,7 @@ export interface CoinOfYear {
   launchedAt: string;
   peakAt: string | null;
   peakMultiple: number;
-  nowMultiple: number;
+  nowMultiple: number | null; // null when the API did not send it
   yourTrades: number | null; // null when we could not tell
 }
 

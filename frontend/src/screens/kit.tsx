@@ -35,14 +35,13 @@ export function Label({ children }: { children: ReactNode }) {
 export function Hero(p: {
   label: ReactNode;
   to?: number;
-  format?: 'int' | 'usd' | 'usds';
+  format?: 'int' | 'usd';
   text?: string;
   prefix?: string;
   suffix?: string;
   color?: string;
   size?: number;
   logo?: { address: string; symbol: string | null } | null;
-  aside?: ReactNode;
 }) {
   return (
     <div className="k-hero">
@@ -58,7 +57,6 @@ export function Hero(p: {
           )}
           {p.suffix && <span style={{ fontSize: '0.5em' }}>{p.suffix}</span>}
         </span>
-        {p.aside}
       </div>
     </div>
   );
@@ -71,8 +69,8 @@ export interface StatItem {
   tone?: string;
 }
 
-export function Stats({ items, cols }: { items: StatItem[]; cols?: number }) {
-  const n = cols ?? (items.length === 4 ? 2 : items.length);
+export function Stats({ items }: { items: StatItem[] }) {
+  const n = items.length === 4 ? 2 : items.length;
   return (
     <div data-fx="upkids" data-at=">-0.9" className="k-stats" style={{ gridTemplateColumns: `repeat(${n}, minmax(0, 1fr))` }}>
       {items.map((s) => (
