@@ -7,10 +7,12 @@ const PER_PAGE = 300;
 const MAX_RETRIES = 3;
 const REQUEST_TIMEOUT_MS = 20_000;
 const TRADE_WINDOW_DAYS = 30; // the trades endpoint allows at most 30 days per call
-const MAX_PNL_PAGES = 50; // safety cap: 15,000 tokens
-// Safety cap: 15,000 trades per 30 days (180,000 a year). Keeps one bot wallet from using a
-// big share of the CoinGecko quota or the server's memory.
-const MAX_TRADE_PAGES_PER_WINDOW = 50;
+const MAX_PNL_PAGES = 10; // safety cap: 3,000 tokens
+// Safety cap: 2,400 trades per 30 days (80 a day, about 31,000 a year), so a busy wallet costs
+// at most about 105 trade calls instead of about 650. A person never gets near it; a bot
+// does, and it used to take over 200 seconds (the host gave up with a 502) and a big share of
+// the CoinGecko quota. The PnL cap above is sequential, so it is kept low for the same reason.
+const MAX_TRADE_PAGES_PER_WINDOW = 8;
 const PRICE_BATCH_SIZE = 100; // max addresses per token_price call on the Analyst plan
 const DAY_MS = 24 * 60 * 60 * 1000;
 
