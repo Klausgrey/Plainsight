@@ -263,6 +263,18 @@ export default function App() {
       {cur.marquee && <BgType key={cur.id} text={cur.marquee} />}
       {/* Save and sound share one row, so when the sound button widens to "Tap for sound" it pushes Save along instead of covering it. */}
       <div className="top-tools">
+        {/* Once the story has started, a way back to Plainsight is always one tap away (the start screen has its own, top left). */}
+        {i > 0 && (
+          <a className="home-mini" href="/" aria-label="Back to Plainsight" title="Back to Plainsight">
+            <svg width="20" height="20" viewBox="0 0 40 40" aria-hidden="true">
+              <rect width="40" height="40" rx="11" fill="#FCFBF8" />
+              <rect x="9" y="10.5" width="15" height="3.6" rx="1.8" fill="#A9A29A" />
+              <rect x="6" y="17" width="28" height="6" rx="3" fill="#F2C94C" />
+              <rect x="9" y="25.9" width="20" height="3.6" rx="1.8" fill="#A9A29A" />
+            </svg>
+            <span>Plainsight</span>
+          </a>
+        )}
         {i >= storyStart && !cur.auto && cur.id !== 'verdict' && (
           <SaveSlide key={`save-${cur.id}`} target={scrRef} bg={cur.bg} name={`cook-or-cope-${cur.id}`} wallet={wrap?.wallet ?? ''} />
         )}

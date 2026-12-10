@@ -399,7 +399,8 @@
   .mk td.num .tn { justify-content: flex-end; }
   .mk td, .mk th { padding-inline: 12px; }
   .mk tbody tr { cursor: pointer; }
-  .mk td:first-child, .mk th:first-child { width: 44px; text-align: right; color: var(--soft); padding-right: 4px; }
+  .mk td.wide:nth-child(2), .mk th.wide:nth-child(2) { width: 44px; text-align: right; color: var(--soft); padding-right: 4px; }
+  .mk .star-cell, .mk th:first-child { width: 48px; padding-inline: 0 4px; }
   .mk .coin a { color: inherit; text-decoration: none; font-weight: 600; display: block; padding-block: 8px; margin-block: -8px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 22ch; }
   .mk .coin a:hover { text-decoration: underline; text-underline-offset: 3px; }
   .mk .ph { display: none; }
@@ -446,6 +447,22 @@
   .coin-hero { display: flex; gap: 16px; align-items: center; flex-wrap: wrap; }
   .coin-hero .logo { width: 56px; height: 56px; }
   .crumb { font-size: .88rem; }
+  /* Watchlist: a star shape (outline = not saved, filled = saved), never colour alone. */
+  .star { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 8px 16px; border: 1px solid var(--line); border-radius: var(--r-ctl); background: var(--panel); color: var(--ink); font: inherit; font-size: .9rem; font-weight: 600; box-shadow: var(--shadow-xs); }
+  .star .icon { width: 20px; height: 20px; }
+  .star[aria-pressed="true"] { border-color: var(--brand-ink); color: var(--brand-ink); background: var(--brand-soft); }
+  .star[aria-pressed="true"] .icon { fill: currentColor; }
+  @media (hover: hover) and (pointer: fine) { .star:hover { border-color: var(--soft); } }
+  .star.mini { width: 44px; height: 44px; padding: 0; justify-content: center; border-color: transparent; background: none; box-shadow: none; color: var(--soft); }
+  .star.mini[aria-pressed="true"] { color: var(--brand-ink); background: none; border-color: transparent; }
+  .coin-acts { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+  .menu .count { margin-left: auto; min-width: 26px; padding: 0 8px; border-radius: 999px; background: var(--foot); font-family: var(--num); font-size: .78rem; text-align: center; }
+  html.folded .menu .count { display: none; }
+  .watch-list li { grid-template-columns: auto minmax(0, 1fr) auto auto; }
+  /* On a phone: name on the first line, prices underneath, so the name never gets squeezed out. */
+  @media (max-width: 560px) { .watch-list li { grid-template-columns: auto minmax(0, 1fr) auto; } .watch-list li .r { grid-column: 2 / 3; grid-row: 2; justify-items: start; text-align: left; } .watch-list li .r * { text-align: left; } .watch-list li .r .tn { justify-content: flex-start; flex-wrap: wrap; } .watch-list .w { white-space: normal; } .watch-list li .star { grid-column: 3; grid-row: 1 / 3; } }
+  .watch-list .n a { color: inherit; text-underline-offset: 3px; }
+  .watch-list li.none { display: grid; gap: 12px; justify-items: start; }
   .crumb a { color: var(--link); text-underline-offset: 4px; display: inline-flex; min-height: 44px; align-items: center; }
 
   /* Break it down: the page as a tree that reads left to right.
@@ -611,6 +628,7 @@
   <symbol id="i-users" viewBox="0 0 24 24"><circle cx="9" cy="8.5" r="3.5"/><path d="M3 19.5c.5-3.5 3-5.5 6-5.5s5.5 2 6 5.5"/><path d="M15.5 5.2a3.5 3.5 0 0 1 0 6.6M17.5 14.3c2 .7 3.2 2.5 3.5 5.2"/></symbol>
   <symbol id="i-cap" viewBox="0 0 24 24"><path d="M2.5 9.5 12 5l9.5 4.5L12 14z"/><path d="M6.5 11.5v4.5c3 2.5 8 2.5 11 0v-4.5M21.5 9.5v5"/></symbol>
   <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></symbol>
+  <symbol id="i-star" viewBox="0 0 24 24"><path d="m12 3.5 2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"/></symbol>
   <symbol id="i-swap" viewBox="0 0 24 24"><path d="M4 8h14M14 4l4 4-4 4M20 16H6M10 12l-4 4 4 4"/></symbol>
 </svg>
 
@@ -639,6 +657,7 @@
     <div>
       <h2 class="group"><span>You</span></h2>
       <ul>
+        <li><a href="#watch"><svg class="icon" aria-hidden="true"><use href="#i-star"/></svg><span class="side-lbl">Your watchlist</span><span class="count" id="watch-count" hidden></span></a></li>
         <li><a href="/wrapped/"><span class="flame" aria-hidden="true"><svg><use href="#i-flame"/></svg></span><span class="side-lbl">Your Wrapped</span></a></li>
         <li><button type="button" id="side-font"><svg class="icon" aria-hidden="true"><use href="#i-book"/></svg><span class="side-lbl">Reading settings</span></button></li>
       </ul>
@@ -685,7 +704,7 @@
       <div class="chips row" id="mk-cats" role="group" aria-label="Show one category"></div>
       <p class="once">Each price shows what one coin <b>cost then</b> <span class="to" aria-hidden="true">→</span><span class="vh"> to </span> what it <b>costs now</b>, and under it, whether that is up or down.</p>
       <div class="scroll-x"><table class="mk">
-        <thead><tr><th class="wide">#</th><th>Coin</th><th class="num wide">Price yesterday <span class="to" aria-hidden="true">→</span><span class="vh"> to </span> now</th><th class="num wide">Price a week ago <span class="to" aria-hidden="true">→</span><span class="vh"> to </span> now</th><th class="num wide">Traded today</th><th class="num wide">Total value</th></tr></thead>
+        <thead><tr><th><span class="vh">Watchlist</span></th><th class="wide">#</th><th>Coin</th><th class="num wide">Price yesterday <span class="to" aria-hidden="true">→</span><span class="vh"> to </span> now</th><th class="num wide">Price a week ago <span class="to" aria-hidden="true">→</span><span class="vh"> to </span> now</th><th class="num wide">Traded today</th><th class="num wide">Total value</th></tr></thead>
         <tbody id="mk"></tbody>
       </table></div>
       <div class="pager" id="mk-pager"></div>
@@ -709,6 +728,14 @@
     <!-- More about this coin, from CoinGecko. Filled in when the page opens. -->
     <div id="coin-more" class="grid" style="gap:24px"></div>
     <div class="card" id="coin-next-card"><div class="body"><div class="head"><h2>Close behind</h2><span class="k">The next busiest coins today</span></div><ul class="list" id="coin-next"></ul><div data-wtm="coin-next"></div></div></div>
+  </div>
+</section>
+
+<!-- YOUR WATCHLIST: coins the reader starred. Kept in this browser only: no account, no wallet. -->
+<section data-page="watch">
+  <div class="page">
+    <div class="page-head"><h1>Your watchlist</h1><p>The coins you starred, with what they cost then and now. It is saved in this browser, so there is no account and no wallet to connect.</p></div>
+    <div class="card"><div class="body"><ul class="list watch-list" id="watch-list"></ul></div></div>
   </div>
 </section>
 
@@ -1106,7 +1133,7 @@ var DATA = {"at":"2026-12-05T15:53:32.596Z","cat":{"mc":1486677499.7767272,"ch":
   const cell = (c, p, cls = '') => `<td class="num ${cls}">${p == null ? '<span class="k">No price yet</span>' : `${thenNow(c.p, p)}<div>${move(p)}</div>`}</td>`;
   function drawMarket() {
     const list = mkList(), rows = list.slice(0, mkShown);
-    $('mk').innerHTML = rows.map((c, i) => `<tr><td class="wide">${i + 1}</td><td><span class="coin">${logo(c)}<span><a href="#coin/${c.id}">${c.n}</a><small>${c.s}</small><span class="ph">${c.ch == null ? '' : `<span class="k">Yesterday <span class="to" aria-hidden="true">→</span><span class="vh"> to </span> now</span>${thenNow(c.p, c.ch)}${move(c.ch)}`}</span></span></span></td>${cell(c, c.ch, 'wide')}${cell(c, c.ch7, 'wide')}<td class="num wide">${money(c.v)}</td><td class="num wide">${money(c.mc)}</td></tr>`).join('');
+    $('mk').innerHTML = rows.map((c, i) => `<tr><td class="star-cell">${starBtn({ k: 'c', id: c.id, n: c.n, s: c.s }, true)}</td><td class="wide">${i + 1}</td><td><span class="coin">${logo(c)}<span><a href="#coin/${c.id}">${c.n}</a><small>${c.s}</small><span class="ph">${c.ch == null ? '' : `<span class="k">Yesterday <span class="to" aria-hidden="true">→</span><span class="vh"> to </span> now</span>${thenNow(c.p, c.ch)}${move(c.ch)}`}</span></span></span></td>${cell(c, c.ch, 'wide')}${cell(c, c.ch7, 'wide')}<td class="num wide">${money(c.v)}</td><td class="num wide">${money(c.mc)}</td></tr>`).join('');
     const left = list.length - rows.length;
     $('mk-pager').innerHTML = `<p>Showing ${rows.length} of ${list.length} coins.</p>${left > 0 ? `<button type="button" class="btn" id="mk-more">Show ${Math.min(mkShown === FIRST ? 20 : 50, left)} more coins</button>` : ''}`;
   }
@@ -1119,7 +1146,7 @@ var DATA = {"at":"2026-12-05T15:53:32.596Z","cat":{"mc":1486677499.7767272,"ch":
   });
   $('mk-pager').addEventListener('click', (e) => { if (e.target.closest('#mk-more')) { mkShown += mkShown === FIRST ? 20 : 50; drawMarket(); } });
   // The whole row opens the coin, not just its name.
-  $('mk').addEventListener('click', (e) => { if (e.target.closest('a')) return; const a = e.target.closest('tr')?.querySelector('a'); if (a) location.hash = a.getAttribute('href'); });
+  $('mk').addEventListener('click', (e) => { if (e.target.closest('a, button')) return; const a = e.target.closest('tr')?.querySelector('a'); if (a) location.hash = a.getAttribute('href'); });
   drawMarket();
   setWTM('mk', `Each row is one Solana meme coin, biggest first. The first price is what one coin cost yesterday, the second is what it costs now. The arrow and the word "Up" or "Down" under them say which way it went. "Total value" is the price of one coin times how many exist; other sites call it market cap. "Traded today" is how much money changed hands in 24 hours. Press a coin to see what it is, where it came from and who holds it.`);
 
@@ -1147,7 +1174,8 @@ var DATA = {"at":"2026-12-05T15:53:32.596Z","cat":{"mc":1486677499.7767272,"ch":
     const top = $('coin-top');
     top.insertAdjacentHTML('beforeend', `<p class="coin-story">${story.join(' ')}</p>`);
     // Read out the story, then whether it graduated and what it is, once those have loaded.
-    top.append(sayBtn('Read it to me', () => {
+    top.insertAdjacentHTML('beforeend', `<div class="coin-acts">${starBtn({ k: 'c', id: c.id, n: c.n, s: c.s })}</div>`);
+    top.querySelector('.coin-acts').prepend(sayBtn('Read it to me', () => {
       const parts = [[story.join(' '), top.querySelector('.coin-story')]];
       const g = document.querySelector('#coin-more .grad p'); if (g) parts.push([g.textContent, g]);
       const d = document.querySelector('#coin-more #about-text p'); if (d) parts.push([`What it is, in its makers' words: ${d.textContent.split(/(?<=[.!?])\s/).slice(0, 2).join(' ')}`, d]);
@@ -1624,7 +1652,7 @@ var DATA = {"at":"2026-12-05T15:53:32.596Z","cat":{"mc":1486677499.7767272,"ch":
     tryIt(key, 40); tryIt(key.slice(0, q.length), 38); key.split(' ').forEach((w) => tryIt(w, 34));
     return best ? -best : 0; // negative = matched by forgiving spelling
   }
-  const PAGES = [['today', 'All meme coins', 'today', 'Every coin, and the day in one page'], ['token', 'Look up a token', 'scan', 'Paste any Solana token address'], ['coin', 'Coin of the day', 'coin', 'The coin traded the most'], ['categories', 'Categories', 'cats', 'Coins grouped by theme'], ['movers', 'Movers', 'movers', 'What went up and down the most'], ['biggest', 'Biggest coins', 'big', 'The top 25 by total value'], ['new', 'New coins', 'new', 'Just made and just graduated'], ['wrapped', 'Your Wrapped', 'today', 'Your year in meme coins'], ['font', 'Change font', 'book', 'Font, spacing and colours']];
+  const PAGES = [['today', 'All meme coins', 'today', 'Every coin, and the day in one page'], ['token', 'Look up a token', 'scan', 'Paste any Solana token address'], ['watch', 'Your watchlist', 'star', 'The coins you starred'], ['coin', 'Coin of the day', 'coin', 'The coin traded the most'], ['categories', 'Categories', 'cats', 'Coins grouped by theme'], ['movers', 'Movers', 'movers', 'What went up and down the most'], ['biggest', 'Biggest coins', 'big', 'The top 25 by total value'], ['new', 'New coins', 'new', 'Just made and just graduated'], ['wrapped', 'Your Wrapped', 'today', 'Your year in meme coins'], ['font', 'Change font', 'book', 'Font, spacing and colours']];
   const INDEX = [
     ...C.map((c, i) => ({ kind: 'coin', c, keys: [norm(c.s), norm(c.n)], label: c.n, rank: i })),
     ...DATA.themes.map((t) => ({ kind: 'cat', t, keys: [norm(t.name), norm(t.name + ' coins')], label: t.name })),
@@ -1875,13 +1903,75 @@ var DATA = {"at":"2026-12-05T15:53:32.596Z","cat":{"mc":1486677499.7767272,"ch":
         ${t.chart?.points?.length ? `<div class="card"><div class="body"><div class="head"><h2>Price lately</h2><span class="k">One point every ${esc(t.chart.every)}</span></div><div class="chart">${priceChart(t.chart.points, name)}</div></div></div>` : ''}
         ${detailCards(t, { name: t.name, symbol: t.symbol, address: t.address, id: t.cgId, desc: t.desc, links: t.links })}`;
       const items = [...out.querySelectorAll('#brief li')];
+      $('brief-say').className = 'coin-acts';
       $('brief-say').append(sayBtn('Read it to me', () => items.map((li) => [li.textContent, li])));
+      $('brief-say').insertAdjacentHTML('beforeend', starBtn({ k: 't', a: t.address, n: t.name || 'Token', s: t.symbol || '', img: safeImg(t.img) }));
       wireDetail(out);
     } catch (e) {
       if (run !== tokAsk) return;
       out.innerHTML = problem(e, 'this address');
     }
   }
+
+  // ---------- WATCHLIST ----------
+  // Coins the reader starred, kept in this browser (localStorage). No account, no wallet, no server.
+  // Function declarations, so the coin table (drawn earlier on the page) can use them.
+  function watchList() { try { const v = JSON.parse(localStorage.getItem('plainsight-watch')); return Array.isArray(v) ? v : []; } catch { return []; } }
+  function watchKey(x) { return x.k === 'c' ? `c:${x.id}` : `t:${x.a}`; }
+  function starBtn(x, mini = false) {
+    const on = watchList().some((w) => watchKey(w) === watchKey(x));
+    const name = String(x.n || x.s || 'this coin').replace(/[<>"'`&\\]/g, '');
+    const data = encodeURIComponent(JSON.stringify(x));
+    return `<button type="button" class="star${mini ? ' mini' : ''}" data-star="${data}" aria-pressed="${on}"${mini ? ` aria-label="${on ? `Remove ${name} from` : `Add ${name} to`} your watchlist"` : ''}><svg class="icon" aria-hidden="true"><use href="#i-star"/></svg>${mini ? '' : `<span>${on ? 'On your watchlist' : 'Add to watchlist'}</span>`}</button>`;
+  }
+  function syncStars() {
+    const keys = new Set(watchList().map(watchKey));
+    document.querySelectorAll('[data-star]').forEach((b) => {
+      const x = JSON.parse(decodeURIComponent(b.dataset.star)), on = keys.has(watchKey(x));
+      b.setAttribute('aria-pressed', String(on));
+      const name = String(x.n || x.s || 'this coin');
+      if (b.classList.contains('mini')) b.setAttribute('aria-label', `${on ? `Remove ${name} from` : `Add ${name} to`} your watchlist`);
+      else b.querySelector('span').textContent = on ? 'On your watchlist' : 'Add to watchlist';
+    });
+    const n = keys.size, c = $('watch-count');
+    c.hidden = !n; c.textContent = n; c.setAttribute('aria-label', `${n} ${n === 1 ? 'coin' : 'coins'}`);
+  }
+  document.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-star]'); if (!b) return;
+    e.stopPropagation();
+    const x = JSON.parse(decodeURIComponent(b.dataset.star)), list = watchList(), k = watchKey(x);
+    const next = list.some((w) => watchKey(w) === k) ? list.filter((w) => watchKey(w) !== k) : [...list, x].slice(-100);
+    try { localStorage.setItem('plainsight-watch', JSON.stringify(next)); } catch {}
+    syncStars();
+    if (html.dataset.on === 'watch' && !b.closest('#watch-list')) drawWatch();
+    else if (b.closest('#watch-list')) drawWatch();
+  });
+  addEventListener('storage', (e) => { if (e.key === 'plainsight-watch') { syncStars(); if (html.dataset.on === 'watch') drawWatch(); } });
+
+  function drawWatch() {
+    const list = watchList(), box = $('watch-list');
+    if (!list.length) {
+      box.innerHTML = `<li class="none"><p>Nothing here yet. Press the star <svg class="icon" aria-hidden="true" style="vertical-align:-4px"><use href="#i-star"/></svg> next to any coin to add it.</p><a class="btn" href="#today">See all meme coins</a></li>`;
+      return;
+    }
+    box.innerHTML = list.map((x) => {
+      const c = x.k === 'c' ? byId[x.id] : null;
+      const href = x.k === 'c' ? `#coin/${encodeURIComponent(x.id)}` : `#token/${encodeURIComponent(x.a)}`;
+      const who = c || { s: clean(x.s), n: clean(x.n), img: safeImg(x.img) };
+      const right = c ? `<div class="r">${c.ch == null ? `<b>${price(c.p)}</b>` : `${thenNow(c.p, c.ch)}<small>${move(c.ch)}</small>`}</div>`
+        : x.k === 'c' ? '<div class="r"><small>Not in today\'s list</small></div>'
+        : `<div class="r" data-tok="${esc(x.a)}"><small>Getting the price…</small></div>`;
+      return `<li>${logo(who)}<div><div class="n"><a href="${href}">${esc(who.n || who.s)}</a></div><div class="w">${esc(who.s || '')}${c ? ` · price yesterday <span class="to" aria-hidden="true">→</span><span class="vh"> to </span> now` : ''}</div></div>${right}${starBtn(x, true)}</li>`;
+    }).join('');
+    // Tokens looked up by address are not in the day's list: ask for their price.
+    box.querySelectorAll('[data-tok]').forEach(async (cell) => {
+      try {
+        const t = await ask(`/api/token/${cell.dataset.tok}`);
+        cell.innerHTML = t.ch24 == null ? `<b>${price(t.price)}</b><small>price now</small>` : `${thenNow(t.price, t.ch24)}<small>${move(t.ch24)}</small>`;
+      } catch { cell.innerHTML = '<small>Price shows when our server is reachable</small>'; }
+    });
+  }
+  syncStars();
 
   // ---------- pages ----------
   const pages = [...document.querySelectorAll('[data-page]')].map((s) => s.dataset.page);
@@ -1931,6 +2021,7 @@ var DATA = {"at":"2026-12-05T15:53:32.596Z","cat":{"mc":1486677499.7767272,"ch":
       lastCoinArg = arg;
       if (one) title = c.n;
     }
+    if (p === 'watch') drawWatch();
     if (p === 'token') {
       if (arg && SOL_ADDR.test(arg)) lookUp(arg);
       else if (!arg) { $('token-out').innerHTML = ''; $('lookup-in').value = ''; }

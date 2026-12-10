@@ -483,6 +483,14 @@ button:focus-visible, input:focus-visible, a:focus-visible { outline: 3px solid 
 
 /* Verdict: replay and copy link under the share button. */
 .end-row { display: flex; gap: 10px; flex: none; }
+/* Back to Plainsight, in the top tools on every screen after the first. */
+.home-mini {
+  height: 40px; padding: 0 14px 0 10px; flex: none; display: flex; align-items: center; gap: 6px; border-radius: 20px; color: inherit;
+  text-decoration: none; font-size: 13px; font-weight: 700;
+  background: rgba(127, 127, 127, .18); border: 1.5px solid currentColor; opacity: .85; transition: opacity .15s;
+}
+@media (hover: hover) and (pointer: fine) { .home-mini:hover { opacity: 1; } }
+@media (max-width: 420px) { .home-mini span { display: none; } .home-mini { width: 40px; padding: 0; justify-content: center; } }
 .end-row button {
   flex: 1; min-height: 46px; border-radius: 23px; display: flex; align-items: center; justify-content: center; gap: 8px;
   background: rgba(255, 255, 255, .06); border: 1.5px solid rgba(255, 255, 255, .35); color: #FFFFFF;
