@@ -62,7 +62,8 @@ async function build() {
     const t = inc[p.relationships.base_token.data.id] || {};
     const a = p.attributes;
     return {
-      s: (t.symbol || '').toUpperCase(), n: t.name, img: t.image_url && !t.image_url.includes('missing') ? t.image_url : null,
+      // a: the token's own address, so the dashboard can open "Look up a token" for it.
+      s: (t.symbol || '').toUpperCase(), n: t.name, a: t.address, img: t.image_url && !t.image_url.includes('missing') ? t.image_url : null,
       at: a.pool_created_at, mc: Math.round(num(a.market_cap_usd || a.fdv_usd)), v: Math.round(num(a.volume_usd?.h24)),
       ch1: round2(num(a.price_change_percentage?.h1)), ch: round2(num(a.price_change_percentage?.h24)),
       buys: num(a.transactions?.h24?.buys), sells: num(a.transactions?.h24?.sells), dex: p.relationships.dex?.data?.id,

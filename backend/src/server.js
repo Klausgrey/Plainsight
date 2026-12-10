@@ -3,6 +3,7 @@ import express from 'express';
 import cors from 'cors';
 import { rateLimit } from 'express-rate-limit';
 import wrapRouter from './routes/wrap.js';
+import lookupRouter from './routes/lookup.js';
 import { getSnapshot } from './services/marketSnapshot.js';
 import { pingDb } from './db/wraps.js';
 import { pool } from './db/pool.js';
@@ -32,6 +33,8 @@ app.get('/api/health/db', async (req, res) => {
 });
 
 app.use('/api/wrap', wrapRouter);
+// One coin in detail (/api/coin/:id) and any token by its address (/api/token/:address).
+app.use('/api', lookupRouter);
 
 // Today's meme coin market for the Plainsight dashboard and landing page. Same data for
 // everyone, so browsers and CDNs may keep it for a minute.

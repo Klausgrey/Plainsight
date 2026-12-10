@@ -269,7 +269,7 @@ export default function App() {
         <MusicToggle />
       </div>
       {i === 0 && (
-        <a className="home-link" href="/app/">
+        <a className="home-link" href="/">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6" /></svg>
           <svg width="20" height="20" viewBox="0 0 40 40" aria-hidden="true">
             <rect width="40" height="40" rx="11" fill="#FCFBF8" />

@@ -8,8 +8,8 @@ Plainsight tells you what Solana meme coins did today in short sentences, with e
 
 | Page | Open it |
 | --- | --- |
-| Landing page | [plainsight-eta.vercel.app](https://plainsight-eta.vercel.app/) |
-| Dashboard | [plainsight-eta.vercel.app/app](https://plainsight-eta.vercel.app/app/) |
+| Dashboard | [plainsight-eta.vercel.app](https://plainsight-eta.vercel.app/) |
+| Look up a token | [plainsight-eta.vercel.app/#token](https://plainsight-eta.vercel.app/#token) |
 | Cook or Cope | [plainsight-eta.vercel.app/wrapped](https://plainsight-eta.vercel.app/wrapped/) |
 | Sample wallet that did well | [/wrapped/?w=demo-cook](https://plainsight-eta.vercel.app/wrapped/?w=demo-cook) |
 | Sample wallet that did badly | [/wrapped/?w=demo](https://plainsight-eta.vercel.app/wrapped/?w=demo) |
@@ -72,20 +72,18 @@ We'll call it working when someone who has never traded can open the Today page 
 
 ## What's inside
 
-Plainsight is one site with three pages.
+Plainsight is one site: the dashboard at `/` and Cook or Cope at `/wrapped/`.
 
-### Landing page (`/`)
+### Dashboard (`/`)
 
-The landing page is the calm way in. It shows "Today, so far" with live numbers and a **Read it to me** button, and you can set up your reading settings before going further. It also explains what we built for dyslexic readers, and why.
-
-### Dashboard (`/app/`)
-
-The dashboard has six pages:
+The dashboard opens straight onto the market, laid out like CoinGecko's home page. A sidebar lists every page, so nothing hides off the edge of the screen. (Old `/app/` links still work.)
 
 | Page | What it shows |
 | --- | --- |
-| Today | The day on one page: a one-line summary, Solana's price, the whole meme coin market, the coin of the day and the best group |
-| Coin of the day | The coin people traded the most: its price an hour, a day, a week and a month ago, and a 7-day chart |
+| All meme coins | The day in one sentence, four key numbers, three highlight cards (the whole market, busiest right now, risen the most), and every coin in one table you can narrow by category |
+| A coin's own page (`#coin/<id>`) | Its price an hour, a day, a week and a month ago, a 7-day chart, what its makers say it is, whether it graduated from pump.fun, how many wallets hold it, where it trades and its address |
+| Coin of the day | The coin people traded the most, on the same page layout |
+| Look up a token (`#token`) | Paste any Solana token address, listed on CoinGecko or not. You get a three-line summary you can have read aloud, a price chart, graduation, holders and its markets. Search takes a pasted address too |
 | Categories | Coins grouped by theme (dogs, cats, AI, politics and more) and by where they were launched, and how each group did |
 | Movers | The coins that rose and fell the most in the last hour, today, this week or this month |
 | Biggest coins | The top 25 by total value, and how much of the market the top 5 hold |
@@ -133,9 +131,9 @@ It also works for keyboard and screen-reader users:
 
 These steps go through the whole site in order:
 
-1. Open the [landing page](https://plainsight-eta.vercel.app/). Press **Read it to me** under "Today, so far".
-2. In **Make it easy to read first**, pick a font and a background. The whole page changes at once.
-3. Press **See today's market**. Your settings come with you.
+1. Open the [dashboard](https://plainsight-eta.vercel.app/). Press **Aa Reading settings** and pick a font and a background. The whole page changes at once.
+2. Press any coin in the table to open its own page.
+3. Open **Look up a token** in the sidebar and press one of the example tokens.
 4. On **Movers**, switch between last hour, today, this week and this month.
 5. Press **Break it down** on any page, then tap a question to see the evidence.
 6. Press the search button and type a coin name with a typo, such as `bonkk`.
@@ -148,8 +146,7 @@ The three pages are static files on Vercel. They get their data from one Express
 ```mermaid
 flowchart LR
   subgraph Site["One site on Vercel"]
-    L["Landing page<br/>at /"]
-    A["Dashboard<br/>at /app/"]
+    A["Dashboard<br/>at /"]
     W["Cook or Cope<br/>at /wrapped/"]
   end
   subgraph API["Backend on Render"]
@@ -159,7 +156,6 @@ flowchart LR
   CG[("CoinGecko API")]
   RPC[("Solana RPC")]
   DB[("Postgres on Neon<br/>wrap cache")]
-  L --> S
   A --> S
   W --> R
   S --> CG
@@ -197,8 +193,8 @@ The site and the backend live in one repository:
 ```text
 plainsight/
 ├── frontend/                  One Vite site, three pages
-│   ├── index.html             Landing page (plain HTML and JS)
-│   ├── app/index.html         Plainsight dashboard (plain HTML and JS)
+│   ├── index.html             Plainsight dashboard (plain HTML and JS)
+│   ├── app/index.html         Sends old /app/ links to /
 │   ├── wrapped/index.html     Cook or Cope entry page
 │   ├── src/                   Cook or Cope (React 19, TypeScript, GSAP)
 │   ├── public/                Logo and tab icons
@@ -211,7 +207,7 @@ plainsight/
     └── docs/API.md            Full API reference
 ```
 
-The landing page and dashboard are plain HTML and JavaScript on purpose. They load fast, and every reading setting is a CSS variable. Cook or Cope is a React app because it's an animated, swipeable story. The landing page and dashboard share one saved reading setting, `plainsight-reading`, in the browser's local storage.
+The dashboard is plain HTML and JavaScript on purpose. They load fast, and every reading setting is a CSS variable. Cook or Cope is a React app because it's an animated, swipeable story. The dashboard keeps your reading settings in one saved setting, `plainsight-reading`, in the browser's local storage.
 
 ## Run it locally
 
@@ -237,8 +233,7 @@ cd frontend && npm install && npm run dev
 
 Then open one of these:
 
-- `http://localhost:5173` for the landing page
-- `http://localhost:5173/app/` for the dashboard
+- `http://localhost:5173` for the dashboard
 - `http://localhost:5173/wrapped/` for Cook or Cope
 
 Without the backend, the two Wrapped sample wallets still work, and the dashboard shows the last numbers saved into the page.
@@ -283,7 +278,9 @@ The backend answers five requests:
 | --- | --- |
 | `GET /api/health` | `{ "status": "ok" }` |
 | `GET /api/health/db` | Whether Postgres is reachable |
-| `GET /api/snapshot` | Today's Solana meme coin market, for the landing page and dashboard |
+| `GET /api/snapshot` | Today's Solana meme coin market, for the dashboard |
+| `GET /api/coin/:id` | One CoinGecko coin in detail: description, groups, links, holders, graduation, markets, price line. Cached 10 minutes. |
+| `GET /api/token/:address` | The same facts for any Solana token address. 404 if CoinGecko doesn't know it. |
 | `GET /api/wrap/:address` | A wallet's 2026 Wrapped story. 20 requests per 10 minutes per visitor. |
 | `POST /api/font-request` | "Can't find your font?" requests from the reading settings |
 
