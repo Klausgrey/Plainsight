@@ -10,11 +10,14 @@ Plainsight tells you what Solana meme coins did today in short sentences, with e
 | --- | --- |
 | Dashboard | [plainsight-eta.vercel.app](https://plainsight-eta.vercel.app/) |
 | Look up a token | [plainsight-eta.vercel.app/#token](https://plainsight-eta.vercel.app/#token) |
+| Your watchlist | [plainsight-eta.vercel.app/#watch](https://plainsight-eta.vercel.app/#watch) |
 | Cook or Cope | [plainsight-eta.vercel.app/wrapped](https://plainsight-eta.vercel.app/wrapped/) |
 | Sample wallet that did well | [/wrapped/?w=demo-cook](https://plainsight-eta.vercel.app/wrapped/?w=demo-cook) |
 | Sample wallet that did badly | [/wrapped/?w=demo](https://plainsight-eta.vercel.app/wrapped/?w=demo) |
 
 You don't need to sign in or connect a wallet, and nothing on the site asks you to buy or sell.
+
+**Demo video** (2 minutes 19 seconds): made in Clueso from a screen recording of the live site, with an AI voiceover and captions in Lexend. Every shot lasts 5 seconds or less. [How it was made](#demo-video).
 
 ## The problem
 
@@ -68,7 +71,7 @@ Plainsight takes the same kind of market data, from CoinGecko, and writes it out
 
 Tiny prices use a small number for the zeros. `$0.0₅172` means `$0.00000172`, with five zeros after the point. Trading sites use the same short form for tiny prices, and it saves you counting zeros.
 
-We'll call it working when someone who has never traded can open the Today page and tell a friend, in their own words, what the market did.
+We'll call it working when someone who has never traded can open the dashboard and tell a friend, in their own words, what the market did.
 
 ## What's inside
 
@@ -80,10 +83,11 @@ The dashboard opens straight onto the market, laid out like CoinGecko's home pag
 
 | Page | What it shows |
 | --- | --- |
-| All meme coins | The day in one sentence, four key numbers, three highlight cards (the whole market, busiest right now, risen the most), and every coin in one table you can narrow by category |
+| All meme coins | Today in three sentences, with Read it to me, then four key numbers, three highlight cards (the whole market, busiest right now, risen the most), and every coin in one table you can narrow by category |
 | A coin's own page (`#coin/<id>`) | Its price an hour, a day, a week and a month ago, a 7-day chart, what its makers say it is, whether it graduated from pump.fun, how many wallets hold it, where it trades and its address |
 | Coin of the day | The coin people traded the most, on the same page layout |
 | Look up a token (`#token`) | Paste any Solana token address, listed on CoinGecko or not. You get a three-line summary you can have read aloud, a price chart, graduation, holders and its markets. Search takes a pasted address too |
+| Your watchlist (`#watch`) | The coins you starred, each with its price yesterday → now and the word Up or Down. Press the star next to any coin in the table, on a coin's page, or on a looked-up token. The list is kept in your browser: no account, no wallet, nothing sent to our server |
 | Categories | Coins grouped by theme (dogs, cats, AI, politics and more) and by where they were launched, and how each group did |
 | Movers | The coins that rose and fell the most in the last hour, today, this week or this month |
 | Biggest coins | The top 25 by total value, and how much of the market the top 5 hold |
@@ -100,6 +104,8 @@ Paste a Solana wallet address, or let Phantom fill it in. Cook or Cope reads the
 5. Solana's coin of the year, and whether you caught it.
 6. A verdict card, Cook or Cope, to save or share. Then you can duel a friend's wallet.
 
+Any story slide can be saved as a picture with **Save slide** at the top right. From the first slide on, a **Plainsight** button sits next to it, so you can go back to the dashboard from any point in the story.
+
 Cook or Cope is read only. It never asks for keys or signatures. If you paste a private key by mistake, it refuses it with a warning and doesn't send it anywhere.
 
 ## Built for dyslexic readers
@@ -108,7 +114,7 @@ We added each feature below because research says it helps dyslexic readers. Eve
 
 | Feature | What it does | Why |
 | --- | --- | --- |
-| Reading settings | Font (Verdana by default, plus Lexend, Atkinson Hyperlegible, OpenDyslexic, Comic Neue, Andika, Geist or your device's font), text size, letter and word spacing, line spacing, line length, background, text colour, up and down colours, reading band, and moving effects. You set them once, and the landing page and dashboard both use them. | No one font suits every reader. Verdana read well in an eye-tracking study of 48 dyslexic readers (Rello and Baeza-Yates, 2013). |
+| Reading settings | Font (Verdana by default, plus Lexend, Atkinson Hyperlegible, OpenDyslexic, Comic Neue, Andika, Geist or your device's font), text size, letter and word spacing, line spacing, line length, background, text colour, up and down colours, reading band, and moving effects. You set them once, and every page uses them. | No one font suits every reader. Verdana read well in an eye-tracking study of 48 dyslexic readers (Rello and Baeza-Yates, 2013). |
 | Real prices | "Price then → price now", plus the change in words | You don't have to work out what a percent means. |
 | Read it to me | Reads any summary out loud, and stops the moment you press Stop | Text-to-speech helped reading comprehension across 22 studies (Wood et al., 2018). |
 | Break it down | Turns a page into one main point, the questions a newcomer would ask, and a one-sentence answer to each. The evidence shows only when you tap. | Graphic organisers help readers with learning disabilities understand text (American Speech-Language-Hearing Association evidence map). |
@@ -134,10 +140,22 @@ These steps go through the whole site in order:
 1. Open the [dashboard](https://plainsight-eta.vercel.app/). Press **Aa Reading settings** and pick a font and a background. The whole page changes at once.
 2. Press any coin in the table to open its own page.
 3. Open **Look up a token** in the sidebar and press one of the example tokens.
-4. On **Movers**, switch between last hour, today, this week and this month.
-5. Press **Break it down** on any page, then tap a question to see the evidence.
-6. Press the search button and type a coin name with a typo, such as `bonkk`.
-7. Press **Wrapped**. Open a sample wallet or paste your own, then press **Dig in**. Tap **Next** or use the arrow keys.
+4. Press the star next to a few coins, then open **Your watchlist** in the sidebar.
+5. On **Movers**, switch between last hour, today, this week and this month.
+6. Press **Break it down** on any page, then tap a question to see the evidence.
+7. Press the search button and type a coin name with a typo, such as `bonkk`.
+8. Press **Wrapped**. Open a sample wallet or paste your own, then press **Dig in**. Tap **Next** or use the arrow keys. Press **Save slide** to keep a slide, and **Plainsight** to go back.
+
+## Demo video
+
+The demo is a 2 minute 19 second video, made in [Clueso](https://www.clueso.io/) from one screen recording of the live site.
+
+- **Opening test.** A trading row with bare percentages and a 5-second countdown. The answer: the coin is up 1% in five minutes and down 56% over the day.
+- **Why.** Most crypto apps expect fast reading, jargon and good colour vision, and about one in ten people is dyslexic.
+- **The site, in short shots.** The three sentences read aloud, reading settings, prices then → now, a coin's page, a token lookup, and a quick run through Cook or Cope.
+- **Ending.** The same market in one sentence, the not-financial-advice line, and the link.
+
+The video follows the same rules as the site. Every shot lasts 5 seconds or less, so no screen sits still. Captions run throughout, in Lexend on a dark box. The voiceover is an AI voice (ElevenLabs "Bradford", through Clueso).
 
 ## How it works
 
@@ -296,6 +314,7 @@ Plainsight only reads public data. These rules protect you and the service:
 - A pasted private key is refused with a warning and never sent anywhere.
 - The API has rate limits, a cap on how many Wrapped stories build at once, and a cap on trades per wallet, so one busy wallet can't use up the data budget.
 - Coin names from outside sources are cleaned before they're shown.
+- Your watchlist stays in your browser's local storage. It is never sent to our server.
 
 ## Not financial advice
 
@@ -307,4 +326,4 @@ Plainsight is built on these:
 
 - Market and wallet data from the [CoinGecko API](https://www.coingecko.com/en/api).
 - Fonts: Verdana, Lexend, Outfit, Atkinson Hyperlegible, OpenDyslexic, Comic Neue, Andika, Geist, Gabarito and Bagel Fat One.
-- The research behind the reading features is listed on the landing page and in [frontend/docs/BREAK-IT-DOWN.md](frontend/docs/BREAK-IT-DOWN.md).
+- The research behind the reading features is listed in [frontend/docs/BREAK-IT-DOWN.md](frontend/docs/BREAK-IT-DOWN.md).
