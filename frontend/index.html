@@ -14,10 +14,11 @@
      a sticky top bar with search, 16px cards with a 1px grey edge, its grey scale and its blue (#465FFF).
      It is rebuilt here in plain HTML and CSS, not copied. Plainsight's reading rules win over it: Verdana at 18px,
      wide letter and word spacing, plain words for every label, and every control at least 44px tall.
-     Black (TailAdmin's dark mode) is the default; a saved choice applies before the first paint. -->
+     Black or white follows the device's own light/dark setting; a saved choice wins and applies before the first paint. -->
 <script>
   try { var r = JSON.parse(localStorage.getItem('plainsight-reading')) || {}, h = document.documentElement;
     if (r.bg === 'white') h.removeAttribute('data-bg'); else if (r.bg) h.dataset.bg = r.bg;
+    else if (!matchMedia('(prefers-color-scheme: dark)').matches) h.removeAttribute('data-bg');
     if (r.motion === 'off') h.dataset.motion = 'off'; } catch (e) {}
 </script>
 <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -70,7 +71,7 @@
   [data-bg="dark"], [data-bg="contrast"] { --mark-band: #E9B949; }
   /* Black: TailAdmin's dark mode. A gray-900 page and panels, cards 3% lighter, gray-800 edges, white text at 90%. */
   [data-bg="dark"] { --bg: #101828; --panel: #101828; --card: #161E2D; --foot: #1E2939; --ink: #E7E8EA; --soft: #99A1AF; --line: #1E2939; --line2: #1E2939; --hover: #1A2231;
-    --brand-ink: #7592FF; --brand-soft: #172146; --band: #3A3416; --up: #4ADE80; --down: #F87171; --link: #7592FF; --accent: #7592FF; --shadow-xs: none; color-scheme: dark; }
+    --brand-ink: #7592FF; --brand-soft: #172146; --band: #3A3416; --up: #3FCF8E; --down: #FF7F73; --link: #7592FF; --accent: #7592FF; --shadow-xs: none; color-scheme: dark; }
   [data-bg="dark"][data-moves="blue"] { --up: #8AB4FF; --down: #FFAA66; }
   [data-bg="contrast"] { --bg: #000; --panel: #000; --card: #000; --foot: #000; --ink: #FFF; --soft: #FFF; --line: #FFF; --line2: #FFF; --hover: #222; --band: #333; --up: #6EE7A0; --down: #FF8A8A;
     --link: #9CC3FF; --accent: #FFF; --brand: #FFF; --brand-ink: #FFF; --brand-soft: #222; --shadow-xs: none; color-scheme: dark; }
@@ -316,7 +317,7 @@
   legend { font-weight: 600; font-size: .95rem; margin-bottom: 8px; }
   .opts { display: flex; flex-wrap: wrap; gap: 8px; }
   .opt { border: 1px solid var(--line); background: var(--card); border-radius: 10px; padding: 8px 12px; font-size: .9rem; display: inline-flex; align-items: center; gap: 8px; text-align: left; }
-  .opt small { display: block; font-size: .78rem; color: var(--soft); font-family: Geist, system-ui, sans-serif; }
+  .opt small { display: block; font-size: .78rem; color: var(--soft); font-family: Verdana, system-ui, sans-serif; }
   .fontopt { display: block; width: calc(50% - 4px); font-size: 1rem; }
   .sheet .note { font-size: .86rem; color: var(--soft); max-width: none; }
   .preview { border: 1px solid var(--line); background: var(--bg); border-radius: 12px; padding: 14px 16px; display: grid; gap: 6px; }
@@ -331,7 +332,7 @@
   .link-btn { min-height: 44px; display: inline-flex; align-items: center; border: 0; background: none; padding: 0; color: var(--link); font: inherit; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; justify-self: start; cursor: pointer; }
   .opt[aria-pressed="true"] { border-color: var(--ink); box-shadow: 0 0 0 1px var(--ink); }
   .sw { width: 18px; height: 18px; border-radius: 50%; border: 1px solid var(--line); flex: none; }
-  .x-btn { border: 0; background: transparent; padding: 6px; border-radius: 8px; }
+  .x-btn { display: inline-grid; place-items: center; min-width: 44px; min-height: 44px; border: 0; background: transparent; padding: 0; border-radius: 8px; }
   .x-btn:hover { background: var(--hover); }
   [data-motion="off"] .sheet, [data-motion="off"] .scrim { transition: none; }
 
@@ -512,7 +513,7 @@
   .bd-acts { display: flex; flex-wrap: wrap; gap: 6px 16px; margin-top: 8px; }
   .link-act { display: inline-flex; align-items: center; gap: 5px; padding: 0; border: 0; background: none; color: var(--link); font: inherit; font-size: .86rem; font-weight: 600; cursor: pointer; text-decoration: none; }
   .link-act .icon { width: 17px; height: 17px; }
-  .say { display: inline-flex; align-items: center; gap: 6px; padding: 5px 11px 5px 8px; border: 1.5px solid var(--line); border-radius: 999px; background: none; color: inherit; font: inherit; font-size: .84rem; font-weight: 600; cursor: pointer; }
+  .say { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 14px 0 10px; border: 1.5px solid var(--line); border-radius: 999px; background: none; color: inherit; font: inherit; font-size: .84rem; font-weight: 600; cursor: pointer; }
   .say[hidden] { display: none; }
   .say.on { background: var(--ink); color: var(--bg); border-color: var(--ink); }
   .bd-root .say.on { background: var(--bg); color: var(--ink); border-color: var(--bg); }
@@ -1163,7 +1164,7 @@ var DATA = {"at":"2026-12-05T15:53:32.596Z","cat":{"mc":1486677499.7767272,"ch":
     const sp = c.sp?.length > 1 ? c.sp : [c.p, c.p];
     const first = sp[0], last = sp[sp.length - 1], wk = c.sp ? ((last - first) / first) * 100 : (c.ch7 ?? 0);
     const share = (c.v / cat.v) * 100;
-    $('coin-top').innerHTML = `<div class="head"><div class="coin">${logo(c, 'lg')}<div><div class="big">${c.n}</div><span class="k">${c.s} · number ${byVol.indexOf(c) + 1} for trading today</span></div></div>
+    $('coin-top').innerHTML = `<div class="head"><div class="coin">${logo(c, 'lg')}<div><div class="big">${c.n}</div><span class="k">${c.s}, number ${byVol.indexOf(c) + 1} for trading today</span></div></div>
       <div style="display:grid;justify-items:end;text-align:right"><span class="big fig">${price(c.p)}</span>${move(c.ch)}${c.ch == null ? '' : `<span class="k">Yesterday: ${price(before(c.p, c.ch))}</span>`}</div></div>`;
     const story = [
       `${c.n} costs ${price(c.p)} now.`,
@@ -1216,7 +1217,7 @@ var DATA = {"at":"2026-12-05T15:53:32.596Z","cat":{"mc":1486677499.7767272,"ch":
   $('cat-title').textContent = `${hot[0].name} coins did best today`;
   $('cat-deck').textContent = `We group Solana meme coins by what they are about. ${themes[0].name} is the biggest group, worth ${money(themes[0].mc)}. ${hot.filter((t) => t.ch >= 0).length} of ${hot.length} groups went up today.`;
   const cmax = themes[0].mc;
-  $('cat-bars').innerHTML = themes.map((t) => `<li>${top3(t)}<div><div class="n">${t.name} <span class="soft" style="font-weight:400">· ${t.n} coins</span></div><div class="bar-h"><i style="width:${Math.max(2, (t.mc / cmax) * 100)}%"></i></div></div><div class="r"><b>${money(t.mc)}</b></div></li>`).join('');
+  $('cat-bars').innerHTML = themes.map((t) => `<li>${top3(t)}<div><div class="n">${t.name}<span class="soft" style="font-weight:400">, ${t.n} coins</span></div><div class="bar-h"><i style="width:${Math.max(2, (t.mc / cmax) * 100)}%"></i></div></div><div class="r"><b>${money(t.mc)}</b></div></li>`).join('');
   setWTM('cat-bars', `A category is a group of coins with the same theme, like dogs or cats. The bar shows what all the Solana coins in that group are worth together. ${themes[0].name} coins are worth more than any other group.`);
   $('cat-rank').innerHTML = hot.map((t) => `<li><span class="logo sm" aria-hidden="true">${t.name.slice(0, 2)}</span><div><div class="n">${t.name}</div><div class="w">${money(t.v)} traded</div></div><div class="r">${move(t.ch)}</div></li>`).join('');
   setWTM('cat-rank', `This is how much each group's total value changed in 24 hours. When a whole group rises, people are usually excited about that theme. ${hot[0].name} ${hot[0].ch >= 0 ? 'rose the most' : 'fell the least'} of any group: ${hot[0].ch >= 0 ? 'up' : 'down'} ${pct(hot[0].ch)}.`);
@@ -1232,7 +1233,7 @@ var DATA = {"at":"2026-12-05T15:53:32.596Z","cat":{"mc":1486677499.7767272,"ch":
   $('cat-pick').addEventListener('click', (e) => { const b = e.target.closest('.chip'); if (b) showCat(b.dataset.id); });
   showCat(hot[0].id);
   const padTotal = DATA.pads.reduce((a, p) => a + p.mc, 0);
-  $('pads').innerHTML = `<ul class="list">${DATA.pads.map((p) => { const cs = p.coins.map((i) => byId[i]).filter(Boolean).sort((a, b) => b.mc - a.mc); return `<li><span class="stackl">${cs.slice(0, 3).map((c) => logo(c, 'sm')).join('')}</span><div><div class="n">${p.name} <span class="soft" style="font-weight:400">· ${p.n} coins</span></div><div class="w">Biggest: ${cs[0]?.n ?? '–'}</div></div><div class="r"><b>${money(p.mc)}</b>${move(p.ch)}</div></li>`; }).join('')}</ul>`;
+  $('pads').innerHTML = `<ul class="list">${DATA.pads.map((p) => { const cs = p.coins.map((i) => byId[i]).filter(Boolean).sort((a, b) => b.mc - a.mc); return `<li><span class="stackl">${cs.slice(0, 3).map((c) => logo(c, 'sm')).join('')}</span><div><div class="n">${p.name}<span class="soft" style="font-weight:400">, ${p.n} coins</span></div><div class="w">Biggest: ${cs[0]?.n ?? '–'}</div></div><div class="r"><b>${money(p.mc)}</b>${move(p.ch)}</div></li>`; }).join('')}</ul>`;
   setWTM('pads', `A launch site is the app someone used to make the coin. ${DATA.pads[0].name} made ${DATA.pads[0].n} of the coins we track, worth ${money(DATA.pads[0].mc)} together.`);
 
   // ---------- MOVERS ----------
@@ -1293,11 +1294,11 @@ var DATA = {"at":"2026-12-05T15:53:32.596Z","cat":{"mc":1486677499.7767272,"ch":
   ].map(([k, v, s]) => `<div class="card stat"><h2 class="ct">${k}</h2><span class="big" style="font-size:1.35rem">${v}</span><span class="k">${s}</span></div>`).join('');
   setWTM('new-intro', `Anyone can make a meme coin in a few minutes, so thousands appear every day. Graduated means a new coin got enough buyers on pump.fun to move to a bigger market called PumpSwap. Most new coins never get there.`);
   const bs = (p) => `${p.buys} buys, ${p.sells} sells`;
-  $('new-list').innerHTML = DATA.newPools.slice(0, 10).map((p) => row(p, `<b>${money(p.mc)}</b><small>${ago(p.at)}</small>`, `${nm(p.dex)} · ${bs(p)}`)).join('');
+  $('new-list').innerHTML = DATA.newPools.slice(0, 10).map((p) => row(p, `<b>${money(p.mc)}</b><small>${ago(p.at)}</small>`, `${bs(p)} on ${nm(p.dex)}`)).join('');
   setWTM('new-list', `These coins are only minutes old. The number on the right is their total value so far, which is usually tiny. "Buys" and "sells" count how many times people traded them. Most coins this new lose almost all their value.`);
   $('grad-list').innerHTML = DATA.grads.slice(0, 10).map((p) => row(p, `<b>${money(p.mc)}</b><small>${ago(p.at)}</small>`, p.n)).join('');
   setWTM('grad-list', `${lastHour} coins graduated in the last hour. A graduated coin has more buyers than most new coins. It can still go to zero.`);
-  $('trend').innerHTML = DATA.trending.slice(0, 8).map((p) => row(p, `${move(p.ch)}<small>${money(p.v)} traded</small>`, `${nm(p.dex)} · total value ${money(p.mc)}`)).join('');
+  $('trend').innerHTML = DATA.trending.slice(0, 8).map((p) => row(p, `${move(p.ch)}<small>${money(p.v)} traded</small>`, `${nm(p.dex)}, total value ${money(p.mc)}`)).join('');
   setWTM('trend', `These coins had the most buying and selling on Solana in the last hour, new or old. Busy only means a lot of people are paying attention right now.`);
   splitBar(np, DATA.newPools.length, 'np-split', 'np-keys', (n) => `${n} of ${DATA.newPools.length}`);
   setWTM('np', `A launch site is the app someone used to make the coin. ${np[0][1]} of the last ${DATA.newPools.length} new coins were made on ${np[0][0]}, the most popular one right now.`);
@@ -1575,7 +1576,7 @@ var DATA = {"at":"2026-12-05T15:53:32.596Z","cat":{"mc":1486677499.7767272,"ch":
     li.append(el('span', 'm-dot'));
     if (e.coin) { const t = document.createElement('template'); t.innerHTML = logo(e.coin, 'sm'); li.append(t.content); }
     const txt = el('div'), v = arrowed('b', '', e.v);
-    if (e.coin && !e.k.startsWith(e.coin.s)) txt.append(arrowed('small', '', `${e.coin.s || ''}${e.coin.s ? ' · ' : ''}${e.k}`)); else txt.append(arrowed('small', '', e.k));
+    if (e.coin && !e.k.startsWith(e.coin.s)) txt.append(arrowed('small', '', `${e.coin.s || ''}${e.coin.s ? ', ' : ''}${e.k}`)); else txt.append(arrowed('small', '', e.k));
     if (e.d != null) v.prepend(icon(e.d >= 0 ? 'up' : 'down', e.d >= 0 ? 'up' : 'down'), ' ');
     txt.append(v); li.append(txt);
     return li;
@@ -1686,7 +1687,7 @@ var DATA = {"at":"2026-12-05T15:53:32.596Z","cat":{"mc":1486677499.7767272,"ch":
     const main = el('div', 'f-main');
     if (r.kind === 'coin') {
       const t = document.createElement('template'); t.innerHTML = logo(r.c); o.append(t.content);
-      main.append(el('b', '', r.c.n), el('small', '', `${r.c.s} · worth ${money(r.c.mc)}`));
+      main.append(el('b', '', r.c.n), el('small', '', `${r.c.s}, worth ${money(r.c.mc)}`));
       const right = el('div', 'f-r'); right.append(el('b', '', price(r.c.p)));
       if (r.c.ch != null) right.append(moveW(r.c.ch));
       o.append(main, right);
@@ -1894,7 +1895,7 @@ var DATA = {"at":"2026-12-05T15:53:32.596Z","cat":{"mc":1486677499.7767272,"ch":
       ].filter(Boolean);
       out.innerHTML = `
         <div class="card"><div class="body">
-          <div class="coin-hero">${logo({ img: safeImg(t.img), s: clean(t.symbol) }, 'lg')}<div><h2 style="font-size:1.5rem">${esc(name)}</h2><span class="k">${esc(t.symbol || '')}${t.mc || t.fdv ? ` · total value ${money(t.mc || t.fdv)}` : ''}</span></div></div>
+          <div class="coin-hero">${logo({ img: safeImg(t.img), s: clean(t.symbol) }, 'lg')}<div><h2 style="font-size:1.5rem">${esc(name)}</h2><span class="k">${esc(t.symbol || '')}${t.mc || t.fdv ? `, total value ${money(t.mc || t.fdv)}` : ''}</span></div></div>
           <h3 class="ct" style="margin-top:8px">In short</h3>
           <ol class="brief" id="brief" style="margin:0;padding-left:1.4em;display:grid;gap:6px">${lines.map((l) => `<li>${esc(l)}</li>`).join('')}</ol>
           <div id="brief-say"></div>
@@ -1961,7 +1962,7 @@ var DATA = {"at":"2026-12-05T15:53:32.596Z","cat":{"mc":1486677499.7767272,"ch":
       const right = c ? `<div class="r">${c.ch == null ? `<b>${price(c.p)}</b>` : `${thenNow(c.p, c.ch)}<small>${move(c.ch)}</small>`}</div>`
         : x.k === 'c' ? '<div class="r"><small>Not in today\'s list</small></div>'
         : `<div class="r" data-tok="${esc(x.a)}"><small>Getting the price…</small></div>`;
-      return `<li>${logo(who)}<div><div class="n"><a href="${href}">${esc(who.n || who.s)}</a></div><div class="w">${esc(who.s || '')}${c ? ` · price yesterday <span class="to" aria-hidden="true">→</span><span class="vh"> to </span> now` : ''}</div></div>${right}${starBtn(x, true)}</li>`;
+      return `<li>${logo(who)}<div><div class="n"><a href="${href}">${esc(who.n || who.s)}</a></div><div class="w">${esc(who.s || '')}${c ? `, price yesterday <span class="to" aria-hidden="true">→</span><span class="vh"> to </span> now` : ''}</div></div>${right}${starBtn(x, true)}</li>`;
     }).join('');
     // Tokens looked up by address are not in the day's list: ask for their price.
     box.querySelectorAll('[data-tok]').forEach(async (cell) => {
@@ -2067,7 +2068,7 @@ var DATA = {"at":"2026-12-05T15:53:32.596Z","cat":{"mc":1486677499.7767272,"ch":
   $('scrim').addEventListener('click', () => close());
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && body.classList.contains('open')) close(); });
   const root = document.documentElement;
-  const DEFAULTS = { font: 'Verdana', size: '18px', letters: 'normal', space: 'normal', measure: 'normal', bg: 'dark', ink: 'black', moves: 'green', band: 'on', motion: 'on' };
+  const DEFAULTS = { font: 'Verdana', size: '18px', letters: 'normal', space: 'normal', measure: 'normal', bg: matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'white', ink: 'black', moves: 'green', band: 'on', motion: 'on' };
   const KEY = 'plainsight-reading';
   let saved = {};
   try { saved = JSON.parse(localStorage.getItem(KEY)) || {}; } catch {}
